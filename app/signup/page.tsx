@@ -8,13 +8,24 @@ import Footer from "@/components/Footer";
 
 export default function SignUp() {
   const [formData, setFormData] = useState({
-    fullName: "",
+    nationalIdCardNumber: "",
+    stateFormNumber: "",
+    surname: "",
+    firstName: "",
+    lastName: "",
     email: "",
     phone: "",
+    whatsappNumber: "",
     password: "",
     confirmPassword: "",
+    areaCommand: "",
     unitCommand: "",
     rank: "",
+    yearOfRankConfirmation: "",
+    yearOfIntake: "",
+    homeAddress: "",
+    educationQualification: "",
+    occupation: "",
     profileImage: null as File | null,
   });
 
@@ -38,12 +49,24 @@ export default function SignUp() {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        fullName: formData.fullName,
+        nationalIdCardNumber: formData.nationalIdCardNumber,
+        stateFormNumber: formData.stateFormNumber,
+        surname: formData.surname,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        fullName: `${formData.surname} ${formData.firstName} ${formData.lastName}`.trim(),
         email: formData.email,
         phone: formData.phone,
+        whatsappNumber: formData.whatsappNumber,
         password: formData.password,
+        areaCommand: formData.areaCommand,
         unitCommand: formData.unitCommand,
         rank: formData.rank,
+        yearOfRankConfirmation: formData.yearOfRankConfirmation,
+        yearOfIntake: formData.yearOfIntake,
+        homeAddress: formData.homeAddress,
+        educationQualification: formData.educationQualification,
+        occupation: formData.occupation,
         profileImage: imagePreview,
       }),
     })
@@ -65,7 +88,7 @@ export default function SignUp() {
       });
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
@@ -100,11 +123,11 @@ export default function SignUp() {
       <Navbar />
       
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center px-4 py-12">
-        <div className="max-w-2xl w-full">
+        <div className="max-w-4xl w-full">
           <div className="bg-white rounded-2xl shadow-2xl p-8 border-2 border-blue-100">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-bold text-blue-900 mb-2">Join Man O&apos; War</h2>
-              <p className="text-gray-600">Create your account to get started</p>
+              <p className="text-gray-600">Complete the registration form below</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -139,160 +162,402 @@ export default function SignUp() {
                 <p className="text-xs text-gray-500 mt-2 text-center">Click camera icon to upload photo</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label htmlFor="fullName" className="block text-sm font-semibold text-gray-700 mb-2">
-                    Full Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="fullName"
-                    name="fullName"
-                    value={formData.fullName}
-                    onChange={handleChange}
-                    required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
-                    placeholder="John Doe"
-                  />
-                </div>
+              {/* ID Numbers Section */}
+              <div className="bg-blue-50 p-4 rounded-lg border-2 border-blue-200">
+                <h3 className="font-bold text-blue-900 mb-4 flex items-center">
+                  <i className='bx bx-id-card mr-2 text-xl'></i>
+                  Identification Numbers
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="nationalIdCardNumber" className="block text-sm font-semibold text-gray-700 mb-2">
+                      National ID Card Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="nationalIdCardNumber"
+                      name="nationalIdCardNumber"
+                      value={formData.nationalIdCardNumber}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="e.g. 12345678901"
+                    />
+                  </div>
 
-                <div>
-                  <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
-                    Email Address <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
-                    placeholder="your.email@example.com"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 mb-2">
-                    Phone Number <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="tel"
-                    id="phone"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
-                    placeholder="+234 800 000 0000"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="unitCommand" className="block text-sm font-semibold text-gray-700 mb-2">
-                    Unit Command
-                  </label>
-                  <select
-                    id="unitCommand"
-                    name="unitCommand"
-                    value={formData.unitCommand}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
-                  >
-                    <option value="">Select Unit Command</option>
-                    <option value="Afijio">Afijio</option>
-                    <option value="Akinyele">Akinyele</option>
-                    <option value="Atiba">Atiba</option>
-                    <option value="Atisbo">Atisbo</option>
-                    <option value="Egbeda">Egbeda</option>
-                    <option value="Ibadan North">Ibadan North</option>
-                    <option value="Ibadan North East">Ibadan North East</option>
-                    <option value="Ibadan North West">Ibadan North West</option>
-                    <option value="Ibadan South East">Ibadan South East</option>
-                    <option value="Ibadan South West">Ibadan South West</option>
-                    <option value="Ibarapa Central">Ibarapa Central</option>
-                    <option value="Ibarapa East">Ibarapa East</option>
-                    <option value="Ibarapa North">Ibarapa North</option>
-                    <option value="Ido">Ido</option>
-                    <option value="Irepo">Irepo</option>
-                    <option value="Iseyin">Iseyin</option>
-                    <option value="Itesiwaju">Itesiwaju</option>
-                    <option value="Iwajowa">Iwajowa</option>
-                    <option value="Kajola">Kajola</option>
-                    <option value="Lagelu">Lagelu</option>
-                    <option value="Ogbomoso North">Ogbomoso North</option>
-                    <option value="Ogbomoso South">Ogbomoso South</option>
-                    <option value="Ogo Oluwa">Ogo Oluwa</option>
-                    <option value="Olorunsogo">Olorunsogo</option>
-                    <option value="Oluyole">Oluyole</option>
-                    <option value="Ona Ara">Ona Ara</option>
-                    <option value="Orelope">Orelope</option>
-                    <option value="Ori Ire">Ori Ire</option>
-                    <option value="Oyo East">Oyo East</option>
-                    <option value="Oyo West">Oyo West</option>
-                    <option value="Saki East">Saki East</option>
-                    <option value="Saki West">Saki West</option>
-                    <option value="Surulere">Surulere</option>
-                  </select>
+                  <div>
+                    <label htmlFor="stateFormNumber" className="block text-sm font-semibold text-gray-700 mb-2">
+                      State Form Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="stateFormNumber"
+                      name="stateFormNumber"
+                      value={formData.stateFormNumber}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="e.g. OYO/2024/001"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="rank" className="block text-sm font-semibold text-gray-700 mb-2">
-                  Rank
-                </label>
-                <select
-                  id="rank"
-                  name="rank"
-                  value={formData.rank}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
-                >
-                  <option value="">Select Rank</option>
-                  <option value="CADET">Cadet</option>
-                  <option value="RECRUIT">Recruit</option>
-                  <option value="MEMBER">Member</option>
-                  <option value="OFFICER">Officer</option>
-                  <option value="COMMANDER">Commander</option>
-                  <option value="SENIOR_COMMANDER">Senior Commander</option>
-                </select>
+              {/* Personal Information Section */}
+              <div className="bg-green-50 p-4 rounded-lg border-2 border-green-200">
+                <h3 className="font-bold text-green-900 mb-4 flex items-center">
+                  <i className='bx bx-user mr-2 text-xl'></i>
+                  Personal Information
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label htmlFor="surname" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Surname <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="surname"
+                      name="surname"
+                      value={formData.surname}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="Family name"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="firstName" className="block text-sm font-semibold text-gray-700 mb-2">
+                      First Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="firstName"
+                      name="firstName"
+                      value={formData.firstName}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="Given name"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="lastName" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Last Name
+                    </label>
+                    <input
+                      type="text"
+                      id="lastName"
+                      name="lastName"
+                      value={formData.lastName}
+                      onChange={handleChange}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="Other name"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">
-                    Password <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    required
-                    minLength={8}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
-                    placeholder="Minimum 8 characters"
-                  />
-                </div>
+              {/* Contact Information Section */}
+              <div className="bg-purple-50 p-4 rounded-lg border-2 border-purple-200">
+                <h3 className="font-bold text-purple-900 mb-4 flex items-center">
+                  <i className='bx bx-phone mr-2 text-xl'></i>
+                  Contact Information
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Email Address <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="your.email@example.com"
+                    />
+                  </div>
 
-                <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-semibold text-gray-700 mb-2">
-                    Confirm Password <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="password"
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    required
-                    minLength={8}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
-                    placeholder="Re-enter password"
-                  />
+                  <div>
+                    <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Phone Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      id="phone"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="080 0000 0000"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="whatsappNumber" className="block text-sm font-semibold text-gray-700 mb-2">
+                      WhatsApp Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      id="whatsappNumber"
+                      name="whatsappNumber"
+                      value={formData.whatsappNumber}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="080 0000 0000"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="homeAddress" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Home Address <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      id="homeAddress"
+                      name="homeAddress"
+                      value={formData.homeAddress}
+                      onChange={handleChange}
+                      required
+                      rows={3}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all resize-none"
+                      placeholder="Full residential address"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Man O' War Details Section */}
+              <div className="bg-orange-50 p-4 rounded-lg border-2 border-orange-200">
+                <h3 className="font-bold text-orange-900 mb-4 flex items-center">
+                  <i className='bx bx-shield mr-2 text-xl'></i>
+                  Man O&apos; War Details
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="areaCommand" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Area Command <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="areaCommand"
+                      name="areaCommand"
+                      value={formData.areaCommand}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                    >
+                      <option value="">Select Area Command</option>
+                      <option value="Ibadan">Ibadan</option>
+                      <option value="Ogbomoso">Ogbomoso</option>
+                      <option value="Oyo">Oyo</option>
+                      <option value="Iseyin">Iseyin</option>
+                      <option value="Saki">Saki</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="unitCommand" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Unit Command <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="unitCommand"
+                      name="unitCommand"
+                      value={formData.unitCommand}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                    >
+                      <option value="">Select Unit Command</option>
+                      <option value="Afijio">Afijio</option>
+                      <option value="Akinyele">Akinyele</option>
+                      <option value="Atiba">Atiba</option>
+                      <option value="Atisbo">Atisbo</option>
+                      <option value="Egbeda">Egbeda</option>
+                      <option value="Ibadan North">Ibadan North</option>
+                      <option value="Ibadan North East">Ibadan North East</option>
+                      <option value="Ibadan North West">Ibadan North West</option>
+                      <option value="Ibadan South East">Ibadan South East</option>
+                      <option value="Ibadan South West">Ibadan South West</option>
+                      <option value="Ibarapa Central">Ibarapa Central</option>
+                      <option value="Ibarapa East">Ibarapa East</option>
+                      <option value="Ibarapa North">Ibarapa North</option>
+                      <option value="Ido">Ido</option>
+                      <option value="Irepo">Irepo</option>
+                      <option value="Iseyin">Iseyin</option>
+                      <option value="Itesiwaju">Itesiwaju</option>
+                      <option value="Iwajowa">Iwajowa</option>
+                      <option value="Kajola">Kajola</option>
+                      <option value="Lagelu">Lagelu</option>
+                      <option value="Ogbomoso North">Ogbomoso North</option>
+                      <option value="Ogbomoso South">Ogbomoso South</option>
+                      <option value="Ogo Oluwa">Ogo Oluwa</option>
+                      <option value="Olorunsogo">Olorunsogo</option>
+                      <option value="Oluyole">Oluyole</option>
+                      <option value="Ona Ara">Ona Ara</option>
+                      <option value="Orelope">Orelope</option>
+                      <option value="Ori Ire">Ori Ire</option>
+                      <option value="Oyo East">Oyo East</option>
+                      <option value="Oyo West">Oyo West</option>
+                      <option value="Saki East">Saki East</option>
+                      <option value="Saki West">Saki West</option>
+                      <option value="Surulere">Surulere</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="rank" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Rank <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="rank"
+                      name="rank"
+                      value={formData.rank}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                    >
+                      <option value="">Select Rank</option>
+                      <option value="CADET">Cadet</option>
+                      <option value="RECRUIT">Recruit</option>
+                      <option value="MEMBER">Member</option>
+                      <option value="OFFICER">Officer</option>
+                      <option value="COMMANDER">Commander</option>
+                      <option value="SENIOR_COMMANDER">Senior Commander</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="yearOfRankConfirmation" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Year of Rank Confirmation <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      id="yearOfRankConfirmation"
+                      name="yearOfRankConfirmation"
+                      value={formData.yearOfRankConfirmation}
+                      onChange={handleChange}
+                      required
+                      min="1960"
+                      max="2099"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="e.g. 2024"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="yearOfIntake" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Year of Intake <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      id="yearOfIntake"
+                      name="yearOfIntake"
+                      value={formData.yearOfIntake}
+                      onChange={handleChange}
+                      required
+                      min="1960"
+                      max="2099"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="e.g. 2020"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Education & Occupation Section */}
+              <div className="bg-cyan-50 p-4 rounded-lg border-2 border-cyan-200">
+                <h3 className="font-bold text-cyan-900 mb-4 flex items-center">
+                  <i className='bx bx-briefcase mr-2 text-xl'></i>
+                  Education & Occupation
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="educationQualification" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Education Qualification <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      id="educationQualification"
+                      name="educationQualification"
+                      value={formData.educationQualification}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                    >
+                      <option value="">Select Qualification</option>
+                      <option value="SSCE">SSCE/O&apos;Level</option>
+                      <option value="OND">OND</option>
+                      <option value="NCE">NCE</option>
+                      <option value="HND">HND</option>
+                      <option value="BSc">BSc/BA</option>
+                      <option value="MSc">MSc/MA</option>
+                      <option value="PhD">PhD</option>
+                      <option value="Others">Others</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="occupation" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Occupation <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="occupation"
+                      name="occupation"
+                      value={formData.occupation}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="e.g. Teacher, Engineer, Business Owner"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Password Section */}
+              <div className="bg-red-50 p-4 rounded-lg border-2 border-red-200">
+                <h3 className="font-bold text-red-900 mb-4 flex items-center">
+                  <i className='bx bx-lock mr-2 text-xl'></i>
+                  Security
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Password <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="password"
+                      id="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleChange}
+                      required
+                      minLength={8}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="Minimum 8 characters"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="confirmPassword" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Confirm Password <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="password"
+                      id="confirmPassword"
+                      name="confirmPassword"
+                      value={formData.confirmPassword}
+                      onChange={handleChange}
+                      required
+                      minLength={8}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="Re-enter password"
+                    />
+                  </div>
                 </div>
               </div>
 

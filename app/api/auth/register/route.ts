@@ -5,7 +5,27 @@ import bcrypt from 'bcryptjs';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { fullName, email, phone, password, unitCommand, rank, profileImage } = body;
+    const { 
+      nationalIdCardNumber,
+      stateFormNumber,
+      surname,
+      firstName,
+      lastName,
+      fullName,
+      email,
+      phone,
+      whatsappNumber,
+      password,
+      areaCommand,
+      unitCommand,
+      rank,
+      yearOfRankConfirmation,
+      yearOfIntake,
+      homeAddress,
+      educationQualification,
+      occupation,
+      profileImage
+    } = body;
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
@@ -17,6 +37,34 @@ export async function POST(request: Request) {
         { error: 'User with this email already exists' },
         { status: 400 }
       );
+    }
+
+    // Check if national ID already exists
+    if (nationalIdCardNumber) {
+      const existingNationalId = await prisma.user.findUnique({
+        where: { nationalIdCardNumber },
+      });
+
+      if (existingNationalId) {
+        return NextResponse.json(
+          { error: 'National ID Card Number already registered' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Check if state form number already exists
+    if (stateFormNumber) {
+      const existingStateForm = await prisma.user.findUnique({
+        where: { stateFormNumber },
+      });
+
+      if (existingStateForm) {
+        return NextResponse.json(
+          { error: 'State Form Number already registered' },
+          { status: 400 }
+        );
+      }
     }
 
     // Hash password
@@ -42,12 +90,25 @@ export async function POST(request: Request) {
     // Create user
     const user = await prisma.user.create({
       data: {
-        fullName,
+        nationalIdCardNumber,
+        stateFormNumber,
+        surname,
+        firstName,
+        lastName,
+        fullName: fullName || `${surname} ${firstName} ${lastName}`.trim(),
         email,
         phone,
+        whatsappNumber,
         password: hashedPassword,
         membershipId,
         rank: rank || 'CADET',
+        yearOfRankConfirmation,
+        yearOfIntake,
+        homeAddress,
+        address: homeAddress,
+        areaCommand,
+        educationQualification,
+        occupation,
         profileImage,
         unitCommandId: unitCommandRecord?.id,
       },
@@ -55,9 +116,16 @@ export async function POST(request: Request) {
         id: true,
         email: true,
         fullName: true,
+        surname: true,
+        firstName: true,
+        lastName: true,
         membershipId: true,
+        nationalIdCardNumber: true,
+        stateFormNumber: true,
         rank: true,
         role: true,
+        areaCommand: true,
+        yearOfIntake: true,
       },
     });
 
@@ -66,7 +134,7 @@ export async function POST(request: Request) {
       data: {
         userId: user.id,
         type: 'REGISTRATION',
-        description: `New user registered: ${fullName}`,
+        description: `New user registered: ${user.fullName}`,
       },
     });
 

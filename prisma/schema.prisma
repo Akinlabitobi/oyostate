@@ -14,20 +14,34 @@ model User {
   email         String    @unique
   password      String
   fullName      String
+  surname       String?
+  firstName     String?
+  lastName      String?
   phone         String?
+  whatsappNumber String?
   dateOfBirth   DateTime?
   gender        String?
   address       String?
+  homeAddress   String?
   profileImage  String?
   membershipId  String    @unique
+  nationalIdCardNumber String? @unique
+  stateFormNumber String? @unique
   joinDate      DateTime  @default(now())
   role          Role      @default(MEMBER)
   rank          Rank      @default(CADET)
   status        Status    @default(ACTIVE)
+  yearOfRankConfirmation String?
+  yearOfIntake  String?
+  educationQualification String?
+  occupation    String?
   
   // Relationships
   unitCommandId String?
   unitCommand   UnitCommand? @relation(fields: [unitCommandId], references: [id])
+  
+  areaCommandId String?
+  areaCommand   String?
   
   departmentId  String?
   department    Department?  @relation(fields: [departmentId], references: [id])
