@@ -20,7 +20,11 @@ export async function GET(request: Request) {
       where: { id: userId },
       select: {
         areaCommand: true,
-        unitCommand: true,
+        unitCommand: {
+          select: {
+            name: true,
+          },
+        },
         position: true,
       },
     });
@@ -48,7 +52,11 @@ export async function GET(request: Request) {
           rank: true,
           position: true,
           areaCommand: true,
-          unitCommand: true,
+          unitCommand: {
+            select: {
+              name: true,
+            },
+          },
           membershipId: true,
           profileImage: true,
         },
@@ -61,7 +69,9 @@ export async function GET(request: Request) {
     else if (unitCommand) {
       members = await prisma.user.findMany({
         where: {
-          unitCommand: unitCommand,
+          unitCommand: {
+            name: unitCommand,
+          },
         },
         select: {
           id: true,
@@ -71,7 +81,11 @@ export async function GET(request: Request) {
           rank: true,
           position: true,
           areaCommand: true,
-          unitCommand: true,
+          unitCommand: {
+            select: {
+              name: true,
+            },
+          },
           membershipId: true,
           profileImage: true,
         },
@@ -101,7 +115,11 @@ export async function GET(request: Request) {
             rank: true,
             position: true,
             areaCommand: true,
-            unitCommand: true,
+            unitCommand: {
+              select: {
+                name: true,
+              },
+            },
             membershipId: true,
             profileImage: true,
           },
@@ -113,7 +131,9 @@ export async function GET(request: Request) {
         // Get all members in the same unit command
         members = await prisma.user.findMany({
           where: {
-            unitCommand: requestingUser.unitCommand,
+            unitCommand: {
+              name: requestingUser.unitCommand.name,
+            },
           },
           select: {
             id: true,
@@ -123,7 +143,11 @@ export async function GET(request: Request) {
             rank: true,
             position: true,
             areaCommand: true,
-            unitCommand: true,
+            unitCommand: {
+              select: {
+                name: true,
+              },
+            },
             membershipId: true,
             profileImage: true,
           },
@@ -138,7 +162,7 @@ export async function GET(request: Request) {
       members,
       count: members.length,
       areaCommand: areaCommand || requestingUser.areaCommand,
-      unitCommand: unitCommand || requestingUser.unitCommand,
+      unitCommand: unitCommand || requestingUser.unitCommand?.name,
     });
   } catch (error) {
     console.error('Error fetching members:', error);
