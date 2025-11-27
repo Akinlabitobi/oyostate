@@ -1,0 +1,451 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+
+export default function Profile() {
+  // Initialize with empty data
+  const [userData, setUserData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    unitCommand: "",
+    rank: "",
+    membershipId: "",
+    joinDate: "",
+    address: "",
+    dateOfBirth: "",
+    gender: "",
+    emergencyContact: "",
+    profileImage: "",
+  });
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string>('');
+  const [userId, setUserId] = useState<string>('');
+  const [activities, setActivities] = useState<any[]>([]);
+
+  // Load user data from localStorage on mount
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      try {
+        const user = JSON.parse(storedUser);
+        setUserRole(user.role || '');
+        setUserId(user.id || '');
+        
+        // Format the join date
+        const joinDate = user.joinDate ? new Date(user.joinDate).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        }) : '';
+        
+        // Format the rank to be human-readable
+        const formatRank = (rank: string) => {
+          return rank.split('_').map(word => 
+            word.charAt(0) + word.slice(1).toLowerCase()
+          ).join(' ');
+        };
+        
+        setUserData({
+          fullName: user.fullName || "",
+          email: user.email || "",
+          phone: user.phone || "",
+          unitCommand: user.unitCommand?.name || "",
+          rank: formatRank(user.rank || ""),
+          membershipId: user.membershipId || "",
+          joinDate: joinDate,
+          address: user.address || "",
+          dateOfBirth: user.dateOfBirth || "",
+          gender: user.gender || "",
+          emergencyContact: user.emergencyContact || "",
+          profileImage: user.profileImage || "",
+        });
+        
+        // Fetch user activities
+        if (user.id) {
+          fetch(`/api/activities?userId=${user.id}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.activities) {
+                setActivities(data.activities.slice(0, 5)); // Show only 5 recent activities
+              }
+            })
+            .catch(err => console.error('Error fetching activities:', err));
+        }
+      } catch (error) {
+        console.error('Error loading user data:', error);
+      }
+    } else {
+      // Redirect to login if no user data
+      window.location.href = '/login';
+    }
+  }, []);
+
+  const handleEdit = () => {
+    setIsEditing(!isEditing);
+  };
+
+  const handleSave = () => {
+    // Save logic here
+    setIsEditing(false);
+    console.log("Profile updated:", userData);
+  };
+
+  const handleLogout = () => {
+    // Clear localStorage
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
+    // Redirect to login
+    window.location.href = '/login';
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setUserData({
+      ...userData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const newImageUrl = reader.result as string;
+        setImagePreview(newImageUrl);
+        setUserData({
+          ...userData,
+          profileImage: newImageUrl,
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  return (
+    <div className="bg-white min-h-screen">
+      {/* Logo Header */}
+      <div className="logo">
+        <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
+      </div>
+      
+      {/* Navigation */}
+      <Navbar />
+      
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
+        <div className="max-w-6xl mx-auto">
+          {/* Header Section */}
+          <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-t-2xl p-8 text-white">
+            <div className="flex flex-col md:flex-row items-center gap-6">
+              <div className="relative w-32 h-32 rounded-full border-4 border-white overflow-hidden group">
+                {(imagePreview || userData.profileImage) ? (
+                  <Image
+                    src={imagePreview || userData.profileImage}
+                    alt={userData.fullName}
+                    fill
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-blue-100 flex items-center justify-center">
+                    <i className='bx bx-user text-6xl text-blue-600'></i>
+                  </div>
+                )}
+                {isEditing && (
+                  <label
+                    htmlFor="profileImageUpload"
+                    className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <i className='bx bx-camera text-3xl text-white'></i>
+                  </label>
+                )}
+                <input
+                  type="file"
+                  id="profileImageUpload"
+                  onChange={handleImageChange}
+                  accept="image/*"
+                  className="hidden"
+                  disabled={!isEditing}
+                />
+              </div>
+              <div className="flex-1 text-center md:text-left">
+                <h1 className="text-3xl font-bold mb-2">{userData.fullName}</h1>
+                <p className="text-blue-100 text-lg mb-1">{userData.rank} - {userData.unitCommand} Unit Command</p>
+                <p className="text-blue-200">Member ID: {userData.membershipId}</p>
+              </div>
+              <div className="flex gap-3 flex-wrap">
+                {/* Admin Dashboard Access for Commanders and Admins */}
+                {(userRole === 'ADMIN' || userRole === 'COMMANDER' || userRole === 'SENIOR_COMMANDER' || userRole === 'STATE_COMMANDER' || userRole === 'AREA_COMMANDER') && (
+                  <Link
+                    href="/admin"
+                    className="bg-yellow-400 text-blue-900 px-6 py-2 rounded-lg font-semibold hover:bg-yellow-300 transition-all shadow-lg flex items-center gap-2"
+                  >
+                    <i className='bx bx-shield text-xl'></i>
+                    Admin
+                  </Link>
+                )}
+                
+                <button
+                  onClick={isEditing ? handleSave : handleEdit}
+                  className="bg-white text-blue-600 hover:bg-blue-50 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg"
+                >
+                  {isEditing ? "Save Changes" : "Edit Profile"}
+                </button>
+                
+                <button
+                  onClick={handleLogout}
+                  className="bg-red-500 text-white hover:bg-red-600 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg flex items-center gap-2"
+                >
+                  <i className='bx bx-log-out text-xl'></i>
+                  Logout
+                </button>
+                {isEditing && (
+                  <button
+                    onClick={() => setIsEditing(false)}
+                    className="bg-red-500 text-white hover:bg-red-600 px-6 py-2 rounded-lg font-semibold transition-all"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content */}
+          <div className="bg-white rounded-b-2xl shadow-2xl p-8 border-2 border-blue-100">
+            {/* Quick Actions */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+              <Link href="/report" className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                <i className='bx bx-file text-4xl mb-2'></i>
+                <h3 className="font-bold text-lg">Submit Report</h3>
+                <p className="text-sm text-green-100">Send activity reports</p>
+              </Link>
+              
+              <Link href="/activities" className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                <i className='bx bx-calendar text-4xl mb-2'></i>
+                <h3 className="font-bold text-lg">My Activities</h3>
+                <p className="text-sm text-purple-100">View your activities</p>
+              </Link>
+              
+              <Link href="/messages" className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                <i className='bx bx-envelope text-4xl mb-2'></i>
+                <h3 className="font-bold text-lg">Messages</h3>
+                <p className="text-sm text-orange-100">View announcements</p>
+              </Link>
+            </div>
+
+            {/* Personal Information */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-user text-3xl mr-2'></i>
+                Personal Information
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+                  <input
+                    type="text"
+                    name="fullName"
+                    value={userData.fullName}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+                  <input
+                    type="email"
+                    name="email"
+                    value={userData.email}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={userData.phone}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Date of Birth</label>
+                  <input
+                    type="date"
+                    name="dateOfBirth"
+                    value={userData.dateOfBirth}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Gender</label>
+                  <select
+                    name="gender"
+                    value={userData.gender}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Emergency Contact</label>
+                  <input
+                    type="tel"
+                    name="emergencyContact"
+                    value={userData.emergencyContact}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
+                  <input
+                    type="text"
+                    name="address"
+                    value={userData.address}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Membership Information */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-id-card text-3xl mr-2'></i>
+                Membership Information
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Unit Command</label>
+                  <select
+                    name="unitCommand"
+                    value={userData.unitCommand}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  >
+                    <option value="Ibadan North">Ibadan North</option>
+                    <option value="Ibadan South">Ibadan South</option>
+                    <option value="Ogbomoso North">Ogbomoso North</option>
+                    <option value="Oyo East">Oyo East</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Rank</label>
+                  <input
+                    type="text"
+                    name="rank"
+                    value={userData.rank}
+                    disabled
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Contact admin to update rank</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Join Date</label>
+                  <input
+                    type="text"
+                    value={userData.joinDate}
+                    disabled
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Membership ID</label>
+                  <input
+                    type="text"
+                    value={userData.membershipId}
+                    disabled
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Activities */}
+            <div>
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-history text-3xl mr-2'></i>
+                Recent Activities
+              </h2>
+              <div className="space-y-4">
+                {activities.length > 0 ? (
+                  activities.map((activity, index) => {
+                    const colors = [
+                      { bg: 'bg-blue-50', border: 'border-blue-600', text: 'text-blue-900' },
+                      { bg: 'bg-green-50', border: 'border-green-600', text: 'text-green-900' },
+                      { bg: 'bg-purple-50', border: 'border-purple-600', text: 'text-purple-900' },
+                      { bg: 'bg-orange-50', border: 'border-orange-600', text: 'text-orange-900' },
+                      { bg: 'bg-pink-50', border: 'border-pink-600', text: 'text-pink-900' },
+                    ];
+                    const color = colors[index % colors.length];
+                    
+                    return (
+                      <div key={activity.id} className={`${color.bg} border-l-4 ${color.border} p-4 rounded-r-lg`}>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <p className={`font-semibold ${color.text}`}>{activity.type}</p>
+                            <p className="text-sm text-gray-600">{activity.description}</p>
+                          </div>
+                          <span className="text-xs text-gray-500">
+                            {new Date(activity.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="bg-gray-50 border-2 border-dashed border-gray-300 p-8 rounded-lg text-center">
+                    <i className='bx bx-info-circle text-5xl text-gray-400 mb-3'></i>
+                    <p className="text-gray-600">No recent activities to display</p>
+                    <p className="text-sm text-gray-500 mt-2">Your activities will appear here as you interact with the system</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Back Button */}
+          <div className="mt-6 text-center">
+            <Link href="/" className="text-blue-600 hover:text-blue-800 font-semibold">
+              ← Back to Home
+            </Link>
+          </div>
+        </div>
+      </div>
+      
+      <Footer />
+    </div>
+  );
+}

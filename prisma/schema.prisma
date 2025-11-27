@@ -1,0 +1,217 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  fullName      String
+  phone         String?
+  dateOfBirth   DateTime?
+  gender        String?
+  address       String?
+  profileImage  String?
+  membershipId  String    @unique
+  joinDate      DateTime  @default(now())
+  role          Role      @default(MEMBER)
+  rank          Rank      @default(CADET)
+  status        Status    @default(ACTIVE)
+  
+  // Relationships
+  unitCommandId String?
+  unitCommand   UnitCommand? @relation(fields: [unitCommandId], references: [id])
+  
+  departmentId  String?
+  department    Department?  @relation(fields: [departmentId], references: [id])
+  
+  emergencyContact String?
+  
+  // Related records
+  reports       Report[]
+  attendance    Attendance[]
+  messages      Message[]
+  activities    Activity[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@index([email])
+  @@index([membershipId])
+}
+
+model UnitCommand {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  location    String?
+  commander   String?
+  commanderImage String?
+  
+  members     User[]
+  attendance  Attendance[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  head        String?
+  
+  members     User[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Report {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  
+  reportType  ReportType
+  title       String
+  description String      @db.Text
+  location    String?
+  date        DateTime
+  participants Int?
+  attachments String[]
+  
+  status      ReportStatus @default(PENDING)
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  remarks     String?
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  @@index([userId])
+  @@index([status])
+}
+
+model Attendance {
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id])
+  
+  unitCommandId String?
+  unitCommand   UnitCommand?    @relation(fields: [unitCommandId], references: [id])
+  
+  date          DateTime
+  status        AttendanceStatus
+  time          String?
+  remarks       String?
+  
+  markedBy      String?
+  
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  @@index([userId, date])
+  @@index([unitCommandId, date])
+}
+
+model Message {
+  id          String        @id @default(cuid())
+  senderId    String
+  sender      User          @relation(fields: [senderId], references: [id])
+  
+  title       String
+  content     String        @db.Text
+  type        MessageType   @default(GENERAL)
+  
+  recipients  String[]      // Array of user IDs or "ALL"
+  
+  read        Boolean       @default(false)
+  priority    Priority      @default(NORMAL)
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  @@index([senderId])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  
+  type        String   // "LOGIN", "PROFILE_UPDATE", "REPORT_SUBMIT", etc.
+  description String
+  metadata    String?  @db.Text // JSON string for additional data
+  
+  createdAt   DateTime @default(now())
+  
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// Enums
+enum Role {
+  ADMIN
+  STATE_COMMANDER
+  AREA_COMMANDER
+  UNIT_LEADER
+  DEPARTMENT_HEAD
+  MEMBER
+}
+
+enum Rank {
+  CADET
+  RECRUIT
+  MEMBER
+  OFFICER
+  COMMANDER
+  SENIOR_COMMANDER
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum ReportType {
+  MONTHLY
+  TRAINING
+  COMMUNITY
+  EVENT
+  INCIDENT
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum MessageType {
+  GENERAL
+  ANNOUNCEMENT
+  ALERT
+  PERSONAL
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
