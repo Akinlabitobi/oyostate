@@ -26,7 +26,7 @@ interface Report {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary">("overview");
   const [searchTerm, setSearchTerm] = useState("");
   const [messageType, setMessageType] = useState<"all" | "specific">("all");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -49,6 +49,11 @@ export default function AdminDashboard() {
     status: 'ACTIVE'
   });
   const [toast, setToast] = useState<{show: boolean, message: string, type: 'success' | 'error'}>({show: false, message: '', type: 'success'});
+  
+  // New state for finance, donations, and disciplinary
+  const [financeRecords, setFinanceRecords] = useState<any[]>([]);
+  const [donations, setDonations] = useState<any[]>([]);
+  const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
 
   // Fetch real users from API
   useEffect(() => {
@@ -119,8 +124,41 @@ export default function AdminDashboard() {
       }
     };
     
+    const fetchFinanceRecords = async () => {
+      try {
+        const response = await fetch('/api/finance');
+        const data = await response.json();
+        setFinanceRecords(data);
+      } catch (error) {
+        console.error('Error fetching finance records:', error);
+      }
+    };
+    
+    const fetchDonations = async () => {
+      try {
+        const response = await fetch('/api/donations');
+        const data = await response.json();
+        setDonations(data);
+      } catch (error) {
+        console.error('Error fetching donations:', error);
+      }
+    };
+    
+    const fetchDisciplinaryActions = async () => {
+      try {
+        const response = await fetch('/api/disciplinary');
+        const data = await response.json();
+        setDisciplinaryActions(data);
+      } catch (error) {
+        console.error('Error fetching disciplinary actions:', error);
+      }
+    };
+    
     fetchUsers();
     fetchReports();
+    fetchFinanceRecords();
+    fetchDonations();
+    fetchDisciplinaryActions();
   }, []);
 
   const stats = {
@@ -128,6 +166,9 @@ export default function AdminDashboard() {
     activeMembers: members.filter(m => m.status === "Active").length,
     pendingReports: reports.filter(r => r.status === "Pending").length,
     totalReports: reports.length,
+    totalDonations: donations.reduce((sum, d) => sum + d.amount, 0),
+    pendingFinance: financeRecords.filter(f => f.status === "PENDING").length,
+    activeDisciplinary: disciplinaryActions.filter(d => d.status === "ACTIVE").length,
   };
 
   const handleSendMessage = async () => {
@@ -494,6 +535,36 @@ export default function AdminDashboard() {
               >
                 <i className='bx bx-envelope mr-2'></i>Messages
               </button>
+              <button
+                onClick={() => setActiveTab("finance")}
+                className={`px-6 py-4 font-semibold transition-all ${
+                  activeTab === "finance"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
+              >
+                <i className='bx bx-money mr-2'></i>Finance
+              </button>
+              <button
+                onClick={() => setActiveTab("donations")}
+                className={`px-6 py-4 font-semibold transition-all ${
+                  activeTab === "donations"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
+              >
+                <i className='bx bx-donate-heart mr-2'></i>Donations
+              </button>
+              <button
+                onClick={() => setActiveTab("disciplinary")}
+                className={`px-6 py-4 font-semibold transition-all ${
+                  activeTab === "disciplinary"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
+              >
+                <i className='bx bx-shield-alt-2 mr-2'></i>Disciplinary
+              </button>
             </div>
 
             {/* Tab Content */}
@@ -761,6 +832,306 @@ export default function AdminDashboard() {
                       <i className='bx bx-send mr-2'></i>
                       Send Message
                     </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Finance Tab */}
+              {activeTab === "finance" && (
+                <div>
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Finance Records</h2>
+                    <div className="flex gap-2">
+                      <span className="bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg font-semibold">
+                        Pending: {stats.pendingFinance}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Type</th>
+                          <th className="px-4 py-3 text-left">Category</th>
+                          <th className="px-4 py-3 text-left">Amount</th>
+                          <th className="px-4 py-3 text-left">Payer</th>
+                          <th className="px-4 py-3 text-left">Area/Unit</th>
+                          <th className="px-4 py-3 text-left">Status</th>
+                          <th className="px-4 py-3 text-left">Date</th>
+                          <th className="px-4 py-3 text-center">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {financeRecords.map((record) => (
+                          <tr key={record.id} className="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                                record.type === 'INCOME' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                              }`}>
+                                {record.type}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{record.category}</td>
+                            <td className="px-4 py-3 font-semibold text-gray-900">₦{record.amount.toLocaleString()}</td>
+                            <td className="px-4 py-3 text-gray-700">{record.payerName || record.user?.fullName || 'N/A'}</td>
+                            <td className="px-4 py-3 text-gray-700 text-sm">{record.areaCommand || record.unitCommand || 'State'}</td>
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                                record.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
+                                record.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-red-100 text-red-800'
+                              }`}>
+                                {record.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 text-sm">
+                              {new Date(record.createdAt).toLocaleDateString()}
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex gap-2 justify-center">
+                                {record.status === 'PENDING' && (
+                                  <>
+                                    <button
+                                      onClick={async () => {
+                                        try {
+                                          const user = JSON.parse(localStorage.getItem('user') || '{}');
+                                          const res = await fetch('/api/finance', {
+                                            method: 'PATCH',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ id: record.id, status: 'APPROVED', approvedBy: user.fullName })
+                                          });
+                                          if (res.ok) {
+                                            showToast('Finance record approved', 'success');
+                                            const financeRes = await fetch('/api/finance');
+                                            setFinanceRecords(await financeRes.json());
+                                          }
+                                        } catch (error) {
+                                          showToast('Error approving record', 'error');
+                                        }
+                                      }}
+                                      className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm"
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      onClick={async () => {
+                                        try {
+                                          const res = await fetch('/api/finance', {
+                                            method: 'PATCH',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ id: record.id, status: 'REJECTED' })
+                                          });
+                                          if (res.ok) {
+                                            showToast('Finance record rejected', 'success');
+                                            const financeRes = await fetch('/api/finance');
+                                            setFinanceRecords(await financeRes.json());
+                                          }
+                                        } catch (error) {
+                                          showToast('Error rejecting record', 'error');
+                                        }
+                                      }}
+                                      className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Donations Tab */}
+              {activeTab === "donations" && (
+                <div>
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Donations</h2>
+                    <div className="flex gap-2">
+                      <span className="bg-green-100 text-green-800 px-4 py-2 rounded-lg font-semibold">
+                        Total: ₦{stats.totalDonations.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Donor</th>
+                          <th className="px-4 py-3 text-left">Amount</th>
+                          <th className="px-4 py-3 text-left">Type</th>
+                          <th className="px-4 py-3 text-left">Purpose</th>
+                          <th className="px-4 py-3 text-left">Area/Unit</th>
+                          <th className="px-4 py-3 text-left">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {donations.map((donation) => (
+                          <tr key={donation.id} className="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                            <td className="px-4 py-3">
+                              <div>
+                                <p className="font-semibold text-gray-900">{donation.donorName}</p>
+                                {!donation.anonymous && donation.donorPhone && (
+                                  <p className="text-sm text-gray-600">{donation.donorPhone}</p>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 font-semibold text-green-600">₦{donation.amount.toLocaleString()}</td>
+                            <td className="px-4 py-3">
+                              <span className="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800">
+                                {donation.type}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{donation.purpose || 'General'}</td>
+                            <td className="px-4 py-3 text-gray-700 text-sm">{donation.areaCommand || donation.unitCommand || 'State'}</td>
+                            <td className="px-4 py-3 text-gray-600 text-sm">
+                              {new Date(donation.createdAt).toLocaleDateString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Disciplinary Tab */}
+              {activeTab === "disciplinary" && (
+                <div>
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Disciplinary Actions</h2>
+                    <div className="flex gap-2">
+                      <span className="bg-red-100 text-red-800 px-4 py-2 rounded-lg font-semibold">
+                        Active: {stats.activeDisciplinary}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    {disciplinaryActions.map((action) => (
+                      <div key={action.id} className="bg-white border-2 border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                              <h3 className="text-lg font-bold text-gray-900">{action.user?.fullName}</h3>
+                              <span className={`px-3 py-1 rounded text-xs font-semibold ${
+                                action.actionType === 'QUERY' ? 'bg-yellow-100 text-yellow-800' :
+                                action.actionType === 'WARNING' ? 'bg-orange-100 text-orange-800' :
+                                action.actionType === 'SUSPENSION' ? 'bg-red-100 text-red-800' :
+                                action.actionType === 'PUNISHMENT' ? 'bg-purple-100 text-purple-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {action.actionType}
+                              </span>
+                              <span className={`px-3 py-1 rounded text-xs font-semibold ${
+                                action.status === 'ACTIVE' ? 'bg-red-100 text-red-800' :
+                                action.status === 'RESOLVED' ? 'bg-green-100 text-green-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {action.status}
+                              </span>
+                            </div>
+                            <p className="text-sm text-gray-600 mb-2">
+                              {action.user?.rank} • {action.user?.position} • {action.user?.areaCommand}
+                            </p>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-2 mb-4">
+                          <div>
+                            <span className="font-semibold text-gray-700">Offense:</span>
+                            <p className="text-gray-600">{action.offense}</p>
+                          </div>
+                          {action.description && (
+                            <div>
+                              <span className="font-semibold text-gray-700">Description:</span>
+                              <p className="text-gray-600">{action.description}</p>
+                            </div>
+                          )}
+                          <div className="flex gap-4 text-sm text-gray-600">
+                            <span>Issued by: <strong>{action.issuedBy}</strong></span>
+                            <span>Date: <strong>{new Date(action.startDate).toLocaleDateString()}</strong></span>
+                            {action.endDate && (
+                              <span>End: <strong>{new Date(action.endDate).toLocaleDateString()}</strong></span>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {action.status === 'ACTIVE' && (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={async () => {
+                                const resolution = prompt('Enter resolution notes:');
+                                if (!resolution) return;
+                                try {
+                                  const user = JSON.parse(localStorage.getItem('user') || '{}');
+                                  const res = await fetch('/api/disciplinary', {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ 
+                                      id: action.id, 
+                                      status: 'RESOLVED', 
+                                      resolution,
+                                      resolvedBy: user.fullName 
+                                    })
+                                  });
+                                  if (res.ok) {
+                                    showToast('Disciplinary action resolved', 'success');
+                                    const disciplinaryRes = await fetch('/api/disciplinary');
+                                    setDisciplinaryActions(await disciplinaryRes.json());
+                                  }
+                                } catch (error) {
+                                  showToast('Error resolving action', 'error');
+                                }
+                              }}
+                              className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
+                            >
+                              Resolve
+                            </button>
+                            <button
+                              onClick={async () => {
+                                if (!confirm('Are you sure you want to dismiss this action?')) return;
+                                try {
+                                  const res = await fetch('/api/disciplinary', {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ id: action.id, status: 'DISMISSED' })
+                                  });
+                                  if (res.ok) {
+                                    showToast('Disciplinary action dismissed', 'success');
+                                    const disciplinaryRes = await fetch('/api/disciplinary');
+                                    setDisciplinaryActions(await disciplinaryRes.json());
+                                  }
+                                } catch (error) {
+                                  showToast('Error dismissing action', 'error');
+                                }
+                              }}
+                              className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        )}
+                        
+                        {action.resolution && (
+                          <div className="mt-4 p-4 bg-green-50 rounded-lg border border-green-200">
+                            <span className="font-semibold text-green-800">Resolution:</span>
+                            <p className="text-green-700 mt-1">{action.resolution}</p>
+                            {action.resolvedBy && (
+                              <p className="text-sm text-green-600 mt-2">
+                                Resolved by {action.resolvedBy} on {new Date(action.resolvedAt!).toLocaleDateString()}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

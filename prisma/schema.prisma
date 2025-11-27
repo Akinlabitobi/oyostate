@@ -54,6 +54,9 @@ model User {
   attendance    Attendance[]
   messages      Message[]
   activities    Activity[]
+  financeRecords FinanceRecord[]
+  donations     Donation[]
+  disciplinaryActions DisciplinaryAction[]
   
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -170,6 +173,101 @@ model Activity {
   @@index([createdAt])
 }
 
+model FinanceRecord {
+  id            String          @id @default(cuid())
+  type          FinanceType
+  category      String          // "Membership Dues", "Event Fee", "Training Fee", "Donation", etc.
+  amount        Float
+  description   String
+  
+  // Payer/Receiver information
+  userId        String?         // If payment from a member
+  user          User?           @relation(fields: [userId], references: [id])
+  payerName     String?         // For non-member payments
+  
+  areaCommand   String?
+  unitCommand   String?
+  
+  paymentMethod String?         // "Cash", "Transfer", "Cheque", etc.
+  referenceNumber String?
+  
+  recordedBy    String          // Admin who recorded it
+  approvedBy    String?
+  approvedAt    DateTime?
+  
+  receiptNumber String?         @unique
+  
+  status        FinanceStatus   @default(PENDING)
+  
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  @@index([type])
+  @@index([status])
+  @@index([areaCommand])
+  @@index([unitCommand])
+}
+
+model Donation {
+  id            String          @id @default(cuid())
+  userId        String?
+  user          User?           @relation(fields: [userId], references: [id])
+  
+  donorName     String          // Can be member or external donor
+  donorPhone    String?
+  donorEmail    String?
+  
+  amount        Float
+  type          DonationType
+  description   String          @db.Text
+  purpose       String?         // What the donation is for
+  
+  areaCommand   String?
+  unitCommand   String?
+  
+  anonymous     Boolean         @default(false)
+  
+  receiptNumber String?         @unique
+  recordedBy    String          // Admin who recorded it
+  
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  @@index([userId])
+  @@index([areaCommand])
+  @@index([unitCommand])
+}
+
+model DisciplinaryAction {
+  id            String              @id @default(cuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id])
+  
+  actionType    DisciplinaryType
+  offense       String              @db.Text
+  description   String              @db.Text
+  
+  startDate     DateTime            @default(now())
+  endDate       DateTime?           // For suspensions/queries
+  
+  issuedBy      String              // Commander/Admin who issued it
+  approvedBy    String?
+  
+  status        DisciplinaryStatus  @default(ACTIVE)
+  resolution    String?             @db.Text
+  resolvedAt    DateTime?
+  resolvedBy    String?
+  
+  remarks       String?             @db.Text
+  
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  
+  @@index([userId])
+  @@index([actionType])
+  @@index([status])
+}
+
 // Enums
 enum Role {
   ADMIN
@@ -202,6 +300,9 @@ enum Status {
   ACTIVE
   INACTIVE
   SUSPENDED
+  DISMISSED
+  UNDER_QUERY
+  UNDER_PUNISHMENT
 }
 
 enum ReportType {
@@ -238,4 +339,38 @@ enum Priority {
   NORMAL
   HIGH
   URGENT
+}
+
+enum FinanceType {
+  INCOME
+  EXPENSE
+}
+
+enum FinanceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DonationType {
+  CASH
+  MATERIALS
+  EQUIPMENT
+  SERVICES
+  OTHER
+}
+
+enum DisciplinaryType {
+  QUERY
+  WARNING
+  SUSPENSION
+  PUNISHMENT
+  DISMISSAL
+}
+
+enum DisciplinaryStatus {
+  ACTIVE
+  RESOLVED
+  APPEALED
+  DISMISSED
 }

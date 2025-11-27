@@ -33,6 +33,10 @@ export default function Profile() {
   const [userPosition, setUserPosition] = useState<string>('');
   const [userAreaCommand, setUserAreaCommand] = useState<string>('');
   const [userUnitCommand, setUserUnitCommand] = useState<string>('');
+  const [financeRecords, setFinanceRecords] = useState<any[]>([]);
+  const [donations, setDonations] = useState<any[]>([]);
+  const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
+  const [userStatus, setUserStatus] = useState<string>('');
 
   // Load user data from localStorage on mount
   useEffect(() => {
@@ -45,6 +49,7 @@ export default function Profile() {
         setUserPosition(user.position || '');
         setUserAreaCommand(user.areaCommand || '');
         setUserUnitCommand(user.unitCommand || '');
+        setUserStatus(user.status || '');
         
         // Format the join date
         const joinDate = user.joinDate ? new Date(user.joinDate).toLocaleDateString('en-US', {
@@ -102,6 +107,36 @@ export default function Profile() {
               })
               .catch(err => console.error('Error fetching members:', err));
           }
+
+          // Fetch finance records for this user
+          fetch(`/api/finance?userId=${user.id}`)
+            .then(res => res.json())
+            .then(data => {
+              if (Array.isArray(data)) {
+                setFinanceRecords(data.slice(0, 10)); // Show only recent 10 records
+              }
+            })
+            .catch(err => console.error('Error fetching finance records:', err));
+
+          // Fetch donations from this user
+          fetch(`/api/donations?userId=${user.id}`)
+            .then(res => res.json())
+            .then(data => {
+              if (Array.isArray(data)) {
+                setDonations(data.slice(0, 10)); // Show only recent 10 donations
+              }
+            })
+            .catch(err => console.error('Error fetching donations:', err));
+
+          // Fetch disciplinary actions for this user
+          fetch(`/api/disciplinary?userId=${user.id}`)
+            .then(res => res.json())
+            .then(data => {
+              if (Array.isArray(data)) {
+                setDisciplinaryActions(data);
+              }
+            })
+            .catch(err => console.error('Error fetching disciplinary actions:', err));
         }
       } catch (error) {
         console.error('Error loading user data:', error);
@@ -203,7 +238,22 @@ export default function Profile() {
               <div className="flex-1 text-center md:text-left">
                 <h1 className="text-3xl font-bold mb-2">{userData.fullName}</h1>
                 <p className="text-blue-100 text-lg mb-1">{userData.rank} - {userData.unitCommand} Unit Command</p>
-                <p className="text-blue-200">Member ID: {userData.membershipId}</p>
+                <p className="text-blue-200 mb-2">Member ID: {userData.membershipId}</p>
+                {/* Status Badge */}
+                <div>
+                  <span className={`px-3 py-1 rounded-lg text-sm font-semibold ${
+                    userStatus === 'ACTIVE' ? 'bg-green-500 text-white' :
+                    userStatus === 'UNDER_QUERY' ? 'bg-yellow-500 text-white' :
+                    userStatus === 'UNDER_PUNISHMENT' ? 'bg-orange-500 text-white' :
+                    userStatus === 'SUSPENDED' ? 'bg-red-500 text-white' :
+                    userStatus === 'DISMISSED' ? 'bg-gray-700 text-white' :
+                    'bg-gray-500 text-white'
+                  }`}>
+                    {userStatus === 'UNDER_QUERY' ? 'UNDER QUERY' :
+                     userStatus === 'UNDER_PUNISHMENT' ? 'UNDER PUNISHMENT' :
+                     userStatus}
+                  </span>
+                </div>
               </div>
               <div className="flex gap-3 flex-wrap">
                 {/* Admin Dashboard Access for Commanders and Admins */}
@@ -317,6 +367,163 @@ export default function Profile() {
                           ID: {member.membershipId}
                         </p>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Disciplinary Actions Section */}
+            {disciplinaryActions.length > 0 && (
+              <div className="mb-8 bg-gradient-to-r from-red-50 to-pink-50 p-6 rounded-xl border-2 border-red-200">
+                <h2 className="text-2xl font-bold text-red-900 mb-4 flex items-center">
+                  <i className='bx bx-error text-3xl mr-2'></i>
+                  Disciplinary Records
+                  <span className="ml-3 bg-red-600 text-white text-sm px-3 py-1 rounded-full">
+                    {disciplinaryActions.filter(a => a.status === 'ACTIVE').length} Active
+                  </span>
+                </h2>
+                <div className="space-y-4 max-h-96 overflow-y-auto">
+                  {disciplinaryActions.map((action) => (
+                    <div key={action.id} className={`bg-white p-4 rounded-lg shadow-md border-l-4 ${
+                      action.status === 'ACTIVE' ? 'border-red-500' : 
+                      action.status === 'RESOLVED' ? 'border-green-500' : 
+                      'border-gray-500'
+                    }`}>
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex gap-2">
+                          <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                            action.actionType === 'QUERY' ? 'bg-yellow-100 text-yellow-800' :
+                            action.actionType === 'WARNING' ? 'bg-orange-100 text-orange-800' :
+                            action.actionType === 'SUSPENSION' ? 'bg-red-100 text-red-800' :
+                            action.actionType === 'PUNISHMENT' ? 'bg-purple-100 text-purple-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {action.actionType}
+                          </span>
+                          <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                            action.status === 'ACTIVE' ? 'bg-red-100 text-red-800' :
+                            action.status === 'RESOLVED' ? 'bg-green-100 text-green-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {action.status}
+                          </span>
+                        </div>
+                        <span className="text-xs text-gray-500">
+                          {new Date(action.startDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-gray-900 mb-1">{action.offense}</p>
+                      {action.description && (
+                        <p className="text-sm text-gray-600 mb-2">{action.description}</p>
+                      )}
+                      <p className="text-xs text-gray-500">Issued by: {action.issuedBy}</p>
+                      {action.endDate && (
+                        <p className="text-xs text-gray-500">End Date: {new Date(action.endDate).toLocaleDateString()}</p>
+                      )}
+                      {action.resolution && (
+                        <div className="mt-2 p-2 bg-green-50 rounded border border-green-200">
+                          <p className="text-xs font-semibold text-green-800">Resolution:</p>
+                          <p className="text-xs text-green-700">{action.resolution}</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Finance Records Section */}
+            {financeRecords.length > 0 && (
+              <div className="mb-8 bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-xl border-2 border-green-200">
+                <h2 className="text-2xl font-bold text-green-900 mb-4 flex items-center">
+                  <i className='bx bx-money text-3xl mr-2'></i>
+                  Finance Records
+                  <span className="ml-3 bg-green-600 text-white text-sm px-3 py-1 rounded-full">
+                    {financeRecords.length} Records
+                  </span>
+                </h2>
+                <div className="overflow-x-auto rounded-lg border border-green-200 bg-white">
+                  <table className="w-full text-sm">
+                    <thead className="bg-green-600 text-white">
+                      <tr>
+                        <th className="px-3 py-2 text-left">Type</th>
+                        <th className="px-3 py-2 text-left">Category</th>
+                        <th className="px-3 py-2 text-right">Amount</th>
+                        <th className="px-3 py-2 text-left">Status</th>
+                        <th className="px-3 py-2 text-left">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {financeRecords.map((record) => (
+                        <tr key={record.id} className="border-b border-green-100 hover:bg-green-50">
+                          <td className="px-3 py-2">
+                            <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                              record.type === 'INCOME' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }`}>
+                              {record.type}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-gray-700">{record.category}</td>
+                          <td className="px-3 py-2 text-right font-semibold text-gray-900">₦{record.amount.toLocaleString()}</td>
+                          <td className="px-3 py-2">
+                            <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                              record.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
+                              record.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
+                              'bg-red-100 text-red-800'
+                            }`}>
+                              {record.status}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-gray-600">
+                            {new Date(record.createdAt).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Donations Section */}
+            {donations.length > 0 && (
+              <div className="mb-8 bg-gradient-to-r from-purple-50 to-pink-50 p-6 rounded-xl border-2 border-purple-200">
+                <h2 className="text-2xl font-bold text-purple-900 mb-4 flex items-center">
+                  <i className='bx bx-donate-heart text-3xl mr-2'></i>
+                  My Donations
+                  <span className="ml-3 bg-purple-600 text-white text-sm px-3 py-1 rounded-full">
+                    {donations.length} Donations
+                  </span>
+                </h2>
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {donations.map((donation) => (
+                    <div key={donation.id} className="bg-white p-4 rounded-lg shadow-md border border-purple-100 hover:shadow-lg transition-all">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-bold text-purple-600 text-lg">₦{donation.amount.toLocaleString()}</span>
+                            <span className="px-2 py-1 rounded text-xs font-semibold bg-purple-100 text-purple-800">
+                              {donation.type}
+                            </span>
+                          </div>
+                          {donation.purpose && (
+                            <p className="text-sm text-gray-700 mb-1">Purpose: {donation.purpose}</p>
+                          )}
+                          {donation.description && (
+                            <p className="text-sm text-gray-600">{donation.description}</p>
+                          )}
+                          <p className="text-xs text-gray-500 mt-2">
+                            {donation.areaCommand || donation.unitCommand || 'State Level'}
+                          </p>
+                        </div>
+                        <span className="text-xs text-gray-500">
+                          {new Date(donation.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      {donation.receiptNumber && (
+                        <p className="text-xs text-purple-600 mt-2">Receipt: {donation.receiptNumber}</p>
+                      )}
                     </div>
                   ))}
                 </div>
