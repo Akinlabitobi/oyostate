@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       );
     }
 
-    let members = [];
+    let members: any[] = [];
 
     // If specific area command is provided, use it (for Area Commanders)
     if (areaCommand) {
