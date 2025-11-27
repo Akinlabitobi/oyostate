@@ -106,18 +106,17 @@ export default function Home() {
               <div className="relative w-full" style={{ height: "350px" }}>
                 <Image
                   src="/image/akinkunmi.jpg"
-                  alt="DCC Admin"
+                  alt="DMC Admin"
                   fill
                   className="object-contain"
                   style={{ padding: "10px" }}
                 />
               </div>
               <div className="card-body">
-                <h5 className="card-titel text-center">DCC ADMIN AND LOGISTICS</h5>
-                <p className="text-center text-sm">
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Numquam
-                  ipsam vitae facere eius modi iure possimus, soluta ea inventore.
-                  Omnis!
+                <h5 className="card-titel text-center">DMC Akinola Akinkunmi Joseph</h5>
+                <p className="text-center font-semibold text-blue-800">DSC ADMIN AND LOGISTICS</p>
+                <p className="text-center text-sm mt-2">
+                  Overseeing administrative operations and logistics management for Oyo State Command, ensuring efficient coordination and resource allocation across all units.
                 </p>
                 <div id="btn2" className="text-center mt-4">
                   <button>View More</button>
@@ -141,9 +140,7 @@ export default function Home() {
                   CHIEF OF TRAINING AND OPERATION
                 </h5>
                 <p className="text-center text-sm">
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Numquam
-                  ipsam vitae facere eius modi iure possimus, soluta ea inventore.
-                  Omnis!
+                  Leading training programs and operational activities, developing the skills and capabilities of our members through structured programs and field exercises.
                 </p>
                 <div id="btn2" className="text-center mt-4">
                   <button>View More</button>
@@ -157,18 +154,65 @@ export default function Home() {
               <div className="relative w-full" style={{ height: "350px" }}>
                 <Image
                   src="/image/operation.jpg"
-                  alt="DC Finance"
+                  alt="DMC Finance"
                   fill
                   className="object-contain"
                   style={{ padding: "10px" }}
                 />
               </div>
               <div className="card-body">
-                <h5 className="card-titel text-center">DC FIANANCE</h5>
-                <p className="text-center text-sm">
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Numquam
-                  ipsam vitae facere eius modi iure possimus, soluta ea inventore.
-                  Omnis!
+                <h5 className="card-titel text-center">DMC Maleek Mujidat O.</h5>
+                <p className="text-center font-semibold text-blue-800">DSC FINANCE AND ACCOUNT</p>
+                <p className="text-center text-sm mt-2">
+                  Managing financial operations, budgeting, and accounting for the state command, ensuring fiscal responsibility and transparency.
+                </p>
+                <div id="btn2" className="text-center mt-4">
+                  <button>View More</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="py-3">
+            <div className="card">
+              <div className="relative w-full" style={{ height: "350px" }}>
+                <Image
+                  src="/image/operation.jpg"
+                  alt="AMC Public Relations"
+                  fill
+                  className="object-contain"
+                  style={{ padding: "10px" }}
+                />
+              </div>
+              <div className="card-body">
+                <h5 className="card-titel text-center">AMC Adebiyi Ademiluyi JP FCSS</h5>
+                <p className="text-center font-semibold text-blue-800">PUBLIC RELATIONS, MEDIA, AND COMMUNICATIONS</p>
+                <p className="text-center text-sm mt-2">
+                  Managing public relations, media engagement, and communications strategy for Oyo State Command, enhancing our public image and outreach.
+                </p>
+                <div id="btn2" className="text-center mt-4">
+                  <button>View More</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="py-3">
+            <div className="card">
+              <div className="relative w-full" style={{ height: "350px" }}>
+                <Image
+                  src="/image/operation.jpg"
+                  alt="AMC Intelligence"
+                  fill
+                  className="object-contain"
+                  style={{ padding: "10px" }}
+                />
+              </div>
+              <div className="card-body">
+                <h5 className="card-titel text-center">AMC MOSEBOLATAN BABATUNDE IDOWU</h5>
+                <p className="text-center font-semibold text-blue-800">INTELLIGENCE AND INFORMATION GATHERING OFFICER</p>
+                <p className="text-center text-sm mt-2">
+                  Leading intelligence operations and information gathering activities, ensuring security and strategic awareness across the command.
                 </p>
                 <div id="btn2" className="text-center mt-4">
                   <button>View More</button>
