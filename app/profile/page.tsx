@@ -28,6 +28,11 @@ export default function Profile() {
   const [userRole, setUserRole] = useState<string>('');
   const [userId, setUserId] = useState<string>('');
   const [activities, setActivities] = useState<any[]>([]);
+  const [members, setMembers] = useState<any[]>([]);
+  const [showMembers, setShowMembers] = useState(false);
+  const [userPosition, setUserPosition] = useState<string>('');
+  const [userAreaCommand, setUserAreaCommand] = useState<string>('');
+  const [userUnitCommand, setUserUnitCommand] = useState<string>('');
 
   // Load user data from localStorage on mount
   useEffect(() => {
@@ -37,6 +42,9 @@ export default function Profile() {
         const user = JSON.parse(storedUser);
         setUserRole(user.role || '');
         setUserId(user.id || '');
+        setUserPosition(user.position || '');
+        setUserAreaCommand(user.areaCommand || '');
+        setUserUnitCommand(user.unitCommand || '');
         
         // Format the join date
         const joinDate = user.joinDate ? new Date(user.joinDate).toLocaleDateString('en-US', {
@@ -77,6 +85,23 @@ export default function Profile() {
               }
             })
             .catch(err => console.error('Error fetching activities:', err));
+
+          // Check if user is Area Commander or Unit Leader and fetch members
+          const isAreaCommander = user.position?.toLowerCase().includes('area commander');
+          const isUnitLeader = user.position?.toLowerCase().includes('unit') || 
+                              user.position?.toLowerCase().includes('commander');
+          
+          if (isAreaCommander || isUnitLeader) {
+            setShowMembers(true);
+            fetch(`/api/members?userId=${user.id}`)
+              .then(res => res.json())
+              .then(data => {
+                if (data.members) {
+                  setMembers(data.members);
+                }
+              })
+              .catch(err => console.error('Error fetching members:', err));
+          }
         }
       } catch (error) {
         console.error('Error loading user data:', error);
@@ -240,6 +265,63 @@ export default function Profile() {
                 <p className="text-sm text-orange-100">View announcements</p>
               </Link>
             </div>
+
+            {/* My Members Section - For Area Commanders and Unit Leaders */}
+            {showMembers && members.length > 0 && (
+              <div className="mb-8 bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border-2 border-blue-200">
+                <h2 className="text-2xl font-bold text-blue-900 mb-4 flex items-center">
+                  <i className='bx bx-group text-3xl mr-2'></i>
+                  My Members
+                  <span className="ml-3 bg-blue-600 text-white text-sm px-3 py-1 rounded-full">
+                    {members.length} {members.length === 1 ? 'Member' : 'Members'}
+                  </span>
+                </h2>
+                <p className="text-gray-600 mb-4">
+                  {userPosition?.toLowerCase().includes('area commander') 
+                    ? `Members in ${userAreaCommand} Area Command`
+                    : `Members in ${userUnitCommand} Unit Command`}
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
+                  {members.map((member) => (
+                    <div key={member.id} className="bg-white p-4 rounded-lg shadow-md hover:shadow-lg transition-all border border-blue-100">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-lg">
+                          {member.fullName?.charAt(0) || '?'}
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-gray-800">{member.fullName}</h4>
+                          <p className="text-xs text-blue-600">{member.rank?.split('_').join(' ')}</p>
+                        </div>
+                      </div>
+                      <div className="space-y-1 text-sm">
+                        {member.position && (
+                          <p className="text-gray-600">
+                            <i className='bx bx-briefcase mr-1'></i>
+                            {member.position}
+                          </p>
+                        )}
+                        <p className="text-gray-600">
+                          <i className='bx bx-map mr-1'></i>
+                          {member.unitCommand || 'N/A'}
+                        </p>
+                        <p className="text-gray-600">
+                          <i className='bx bx-phone mr-1'></i>
+                          {member.phone || 'N/A'}
+                        </p>
+                        <p className="text-gray-600 truncate">
+                          <i className='bx bx-envelope mr-1'></i>
+                          {member.email}
+                        </p>
+                        <p className="text-gray-500 text-xs">
+                          <i className='bx bx-id-card mr-1'></i>
+                          ID: {member.membershipId}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Personal Information */}
             <div className="mb-8">
