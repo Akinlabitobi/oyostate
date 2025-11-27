@@ -57,6 +57,8 @@ model User {
   financeRecords FinanceRecord[]
   donations     Donation[]
   disciplinaryActions DisciplinaryAction[]
+  financialReports FinancialReport[]
+  attendanceRecords AttendanceRecord[]
   
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -268,6 +270,62 @@ model DisciplinaryAction {
   @@index([status])
 }
 
+model FinancialReport {
+  id              String   @id @default(cuid())
+  serialNumber    String   @unique
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  
+  memberName      String
+  areaCommand     String
+  unitCommand     String
+  
+  monthlyDues     Float    // Amount to pay
+  amountPaid      Float    // Amount paid
+  balance         Float    // Remaining balance
+  debt            Float    // Total debt
+  
+  month           String   // e.g., "January 2025"
+  year            Int
+  
+  recordedBy      String   // Admin/Unit Leader who recorded it
+  remarks         String?  @db.Text
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([areaCommand])
+  @@index([unitCommand])
+  @@index([serialNumber])
+  @@index([year])
+}
+
+model AttendanceRecord {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id])
+  
+  memberName      String
+  areaCommand     String?
+  unitCommand     String
+  
+  meetingType     MeetingType
+  meetingDate     DateTime
+  status          AttendanceStatus
+  
+  markedBy        String           // Unit Leader who marked it
+  remarks         String?
+  
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  
+  @@index([userId])
+  @@index([meetingType])
+  @@index([meetingDate])
+  @@index([unitCommand])
+}
+
 // Enums
 enum Role {
   ADMIN
@@ -373,4 +431,12 @@ enum DisciplinaryStatus {
   RESOLVED
   APPEALED
   DISMISSED
+}
+
+enum MeetingType {
+  UNIT
+  AREA
+  STATE
+  TRAINING
+  EMERGENCY
 }

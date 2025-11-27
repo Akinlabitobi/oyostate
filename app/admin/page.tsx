@@ -26,7 +26,7 @@ interface Report {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary" | "financial-reports" | "attendance">("overview");
   const [searchTerm, setSearchTerm] = useState("");
   const [messageType, setMessageType] = useState<"all" | "specific">("all");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -54,6 +54,8 @@ export default function AdminDashboard() {
   const [financeRecords, setFinanceRecords] = useState<any[]>([]);
   const [donations, setDonations] = useState<any[]>([]);
   const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
+  const [financialReports, setFinancialReports] = useState<any[]>([]);
+  const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
 
   // Fetch real users from API
   useEffect(() => {
@@ -154,11 +156,33 @@ export default function AdminDashboard() {
       }
     };
     
+    const fetchFinancialReports = async () => {
+      try {
+        const response = await fetch('/api/financial-reports');
+        const data = await response.json();
+        setFinancialReports(data);
+      } catch (error) {
+        console.error('Error fetching financial reports:', error);
+      }
+    };
+    
+    const fetchAttendanceRecords = async () => {
+      try {
+        const response = await fetch('/api/attendance-records');
+        const data = await response.json();
+        setAttendanceRecords(data);
+      } catch (error) {
+        console.error('Error fetching attendance records:', error);
+      }
+    };
+    
     fetchUsers();
     fetchReports();
     fetchFinanceRecords();
     fetchDonations();
     fetchDisciplinaryActions();
+    fetchFinancialReports();
+    fetchAttendanceRecords();
   }, []);
 
   const stats = {
@@ -564,6 +588,26 @@ export default function AdminDashboard() {
                 }`}
               >
                 <i className='bx bx-shield-alt-2 mr-2'></i>Disciplinary
+              </button>
+              <button
+                onClick={() => setActiveTab("financial-reports")}
+                className={`px-6 py-4 font-semibold transition-all ${
+                  activeTab === "financial-reports"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
+              >
+                <i className='bx bx-receipt mr-2'></i>Financial Reports
+              </button>
+              <button
+                onClick={() => setActiveTab("attendance")}
+                className={`px-6 py-4 font-semibold transition-all ${
+                  activeTab === "attendance"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
+              >
+                <i className='bx bx-check-circle mr-2'></i>Attendance
               </button>
             </div>
 
@@ -1132,6 +1176,123 @@ export default function AdminDashboard() {
                         )}
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Financial Reports Tab */}
+              {activeTab === "financial-reports" && (
+                <div>
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Financial Reports</h2>
+                    <Link
+                      href="/financial-report"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
+                    >
+                      <i className='bx bx-plus mr-2'></i>New Report
+                    </Link>
+                  </div>
+                  
+                  <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Serial #</th>
+                          <th className="px-4 py-3 text-left">Member</th>
+                          <th className="px-4 py-3 text-left">Area/Unit</th>
+                          <th className="px-4 py-3 text-left">Month</th>
+                          <th className="px-4 py-3 text-right">Dues</th>
+                          <th className="px-4 py-3 text-right">Paid</th>
+                          <th className="px-4 py-3 text-right">Balance</th>
+                          <th className="px-4 py-3 text-right">Debt</th>
+                          <th className="px-4 py-3 text-left">Recorded By</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {financialReports.map((report) => (
+                          <tr key={report.id} className="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                            <td className="px-4 py-3 font-mono text-sm text-gray-700">{report.serialNumber}</td>
+                            <td className="px-4 py-3">
+                              <div>
+                                <p className="font-semibold text-gray-900">{report.memberName}</p>
+                                <p className="text-xs text-gray-600">{report.user?.membershipId}</p>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700 text-sm">
+                              {report.areaCommand} / {report.unitCommand}
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{report.month} {report.year}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-gray-900">₦{report.monthlyDues.toLocaleString()}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-green-600">₦{report.amountPaid.toLocaleString()}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-orange-600">₦{report.balance.toLocaleString()}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-red-600">₦{report.debt.toLocaleString()}</td>
+                            <td className="px-4 py-3 text-gray-600 text-sm">{report.recordedBy}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Attendance Tab */}
+              {activeTab === "attendance" && (
+                <div>
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Attendance Records</h2>
+                    <Link
+                      href="/mark-attendance"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
+                    >
+                      <i className='bx bx-plus mr-2'></i>Mark Attendance
+                    </Link>
+                  </div>
+                  
+                  <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Member</th>
+                          <th className="px-4 py-3 text-left">Unit</th>
+                          <th className="px-4 py-3 text-left">Meeting Type</th>
+                          <th className="px-4 py-3 text-left">Date</th>
+                          <th className="px-4 py-3 text-center">Status</th>
+                          <th className="px-4 py-3 text-left">Marked By</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {attendanceRecords.map((record) => (
+                          <tr key={record.id} className="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                            <td className="px-4 py-3">
+                              <div>
+                                <p className="font-semibold text-gray-900">{record.memberName}</p>
+                                <p className="text-xs text-gray-600">{record.user?.membershipId}</p>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{record.unitCommand}</td>
+                            <td className="px-4 py-3">
+                              <span className="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800">
+                                {record.meetingType}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">
+                              {new Date(record.meetingDate).toLocaleDateString()}
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <span className={`px-3 py-1 rounded text-xs font-semibold ${
+                                record.status === 'PRESENT' ? 'bg-green-100 text-green-800' :
+                                record.status === 'ABSENT' ? 'bg-red-100 text-red-800' :
+                                record.status === 'LATE' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-purple-100 text-purple-800'
+                              }`}>
+                                {record.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 text-sm">{record.markedBy}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}

@@ -296,7 +296,7 @@ export default function Profile() {
           {/* Main Content */}
           <div className="bg-white rounded-b-2xl shadow-2xl p-8 border-2 border-blue-100">
             {/* Quick Actions */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
               <Link href="/report" className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
                 <i className='bx bx-file text-4xl mb-2'></i>
                 <h3 className="font-bold text-lg">Submit Report</h3>
@@ -314,6 +314,23 @@ export default function Profile() {
                 <h3 className="font-bold text-lg">Messages</h3>
                 <p className="text-sm text-orange-100">View announcements</p>
               </Link>
+
+              {/* Show attendance and financial report links for Unit Leaders and Area Commanders */}
+              {showMembers && (
+                <>
+                  <Link href="/mark-attendance" className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                    <i className='bx bx-check-circle text-4xl mb-2'></i>
+                    <h3 className="font-bold text-lg">Mark Attendance</h3>
+                    <p className="text-sm text-blue-100">Record member attendance</p>
+                  </Link>
+
+                  <Link href="/financial-report" className="bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                    <i className='bx bx-receipt text-4xl mb-2'></i>
+                    <h3 className="font-bold text-lg">Financial Report</h3>
+                    <p className="text-sm text-teal-100">Record dues payment</p>
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* My Members Section - For Area Commanders and Unit Leaders */}
