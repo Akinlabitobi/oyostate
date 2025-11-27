@@ -29,8 +29,9 @@ model User {
   stateFormNumber String? @unique
   joinDate      DateTime  @default(now())
   role          Role      @default(MEMBER)
-  rank          Rank      @default(CADET)
+  rank          Rank      @default(PRIVATE)
   status        Status    @default(ACTIVE)
+  position      String?
   yearOfRankConfirmation String?
   yearOfIntake  String?
   educationQualification String?
@@ -180,12 +181,21 @@ enum Role {
 }
 
 enum Rank {
-  CADET
-  RECRUIT
-  MEMBER
-  OFFICER
+  PRIVATE
+  LANCE_CORPORAL
+  CORPORAL
+  SERGEANT
+  INSPECTOR
+  CHIEF_INSPECTOR
+  ASSISTANT_SUPERINTENDENT
+  DEPUTY_SUPERINTENDENT
+  CHIEF_SUPERINTENDENT
+  ASSISTANT_COMMANDER
+  DEPUTY_COMMANDER
   COMMANDER
-  SENIOR_COMMANDER
+  ASSISTANT_NATIONAL_COMMANDER
+  DEPUTY_NATIONAL_COMMANDER
+  NATIONAL_COMMANDER
 }
 
 enum Status {

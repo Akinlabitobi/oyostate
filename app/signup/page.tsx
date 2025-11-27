@@ -21,6 +21,7 @@ export default function SignUp() {
     areaCommand: "",
     unitCommand: "",
     rank: "",
+    position: "",
     yearOfRankConfirmation: "",
     yearOfIntake: "",
     homeAddress: "",
@@ -62,6 +63,7 @@ export default function SignUp() {
         areaCommand: formData.areaCommand,
         unitCommand: formData.unitCommand,
         rank: formData.rank,
+        position: formData.position,
         yearOfRankConfirmation: formData.yearOfRankConfirmation,
         yearOfIntake: formData.yearOfIntake,
         homeAddress: formData.homeAddress,
@@ -422,13 +424,38 @@ export default function SignUp() {
                       className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
                     >
                       <option value="">Select Rank</option>
-                      <option value="CADET">Cadet</option>
-                      <option value="RECRUIT">Recruit</option>
-                      <option value="MEMBER">Member</option>
-                      <option value="OFFICER">Officer</option>
+                      <option value="PRIVATE">Private</option>
+                      <option value="LANCE_CORPORAL">Lance Corporal</option>
+                      <option value="CORPORAL">Corporal</option>
+                      <option value="SERGEANT">Sergeant</option>
+                      <option value="INSPECTOR">Inspector</option>
+                      <option value="CHIEF_INSPECTOR">Chief Inspector</option>
+                      <option value="ASSISTANT_SUPERINTENDENT">Assistant Superintendent of Man O&apos; War</option>
+                      <option value="DEPUTY_SUPERINTENDENT">Deputy Superintendent of Man O&apos; War</option>
+                      <option value="CHIEF_SUPERINTENDENT">Chief Superintendent of Man O&apos; War</option>
+                      <option value="ASSISTANT_MOW_COMMANDER">Assistant Man O&apos; War Commander</option>
+                      <option value="DEPUTY_MOW_COMMANDER">Deputy Man O&apos; War Commander</option>
                       <option value="COMMANDER">Commander</option>
-                      <option value="SENIOR_COMMANDER">Senior Commander</option>
+                      <option value="ASSISTANT_NATIONAL_COMMANDER">Assistant National Commander</option>
+                      <option value="DEPUTY_NATIONAL_COMMANDER">Deputy National Commander</option>
+                      <option value="NATIONAL_COMMANDER">National Commander</option>
                     </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="position" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Position <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="position"
+                      name="position"
+                      value={formData.position}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      placeholder="e.g. Commandant, Secretary, Treasurer"
+                    />
                   </div>
 
                   <div>
