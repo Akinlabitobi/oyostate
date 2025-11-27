@@ -686,16 +686,6 @@ export default function Profile() {
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50"
                   />
                 </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Membership ID</label>
-                  <input
-                    type="text"
-                    value={userData.membershipId}
-                    disabled
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50"
-                  />
-                </div>
               </div>
             </div>
 
