@@ -6,6 +6,43 @@ import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
+// Area Commands and their Unit Commands mapping
+const areaCommandsData: { [key: string]: string[] } = {
+  "AFIJIO": ["Orogun", "Ajibode", "Sasa", "Ojoo", "Akingbile", "Moniya", "Otun"],
+  "AKINYELE": ["Orogun", "Ajibode", "Sasa", "Ojoo", "Akingbile", "Moniya", "Otun"],
+  "ATIBA": ["ISALE-OYO", "EMMANUEL ALAYANDE UNIVERSITY OF EDUCATION", "SAABO", "F.G.G.C"],
+  "ATISBO": ["ISALE-OYO", "EMMANUEL ALAYANDE UNIVERSITY OF EDUCATION", "SAABO", "F.G.G.C"],
+  "EGBEDA": ["Olode", "Gbagi", "Badeku", "Ogungbade", "Macc"],
+  "IBADAN NORTH": ["MOKOLA", "ORITA-MEFA", "ALARO", "IJOKODO", "AGBOWO", "ASHI", "G.R.A.", "SABO", "SANGO", "BODIJA"],
+  "IBADAN NORTH EAST": ["IWOROAD", "OREMEJI", "AGUGU"],
+  "IBADAN NORTH WEST": ["Eleyele Central Command", "Onireke Command", "Federal Cooperative Command", "Federal Forestry Command", "Hygiene Command"],
+  "IBADAN SOUTH EAST": ["AJET COMMAND", "ICA COMMAND", "KUDETI COMMAND", "MOLETE COMMAND", "ODINJO COMMAND", "ONIYERE COMMAND", "OSUNGBADE COMMAND"],
+  "IBADAN SOUTH WEST": [],
+  "IBARAPA CENTRAL": ["IFELOJU", "BABA ASO", "IBEREKODO", "OKE ISERIN", "IGBOORA CENTRAL", "OKE ODO", "IDERE", "EJIWERE"],
+  "IBARAPA EAST": [],
+  "IBARAPA NORTH": [],
+  "IDO": ["Apata", "Omi-Adio", "Bembo", "Ido", "Apete", "Orisun", "Bako", "Owode", "Idisin"],
+  "IREPO": [],
+  "ISEYIN": ["ADO AWA", "EBEDI", "OSOOGUN"],
+  "ITESIWAJU": ["BABAODE", "IPAPO", "OKAKA", "OTU"],
+  "IWAJOWA": ["IGANNA", "ILERO", "ISEMI-ILE", "IWERE-ILE", "SURPRISE"],
+  "KAJOLA": ["IGANNA", "ILERO", "ISEMI-ILE", "IWERE-ILE", "SURPRISE"],
+  "LAGELU": ["ADELEYE COMMAND", "AGRIC COMMAND", "IKUMAPAYI COMMAND", "KUTE COMMAND", "MONATAN COMMAND", "OLORUNDA COMMAND"],
+  "OGBOMOSHO NORTH": ["Aaje", "Best Legacy", "Lautech", "Oke-Owode", "Ori-oke", "Orita-naira"],
+  "OGBOMOSHO SOUTH": [],
+  "OGO-OLUWA": ["Ajawa", "Idewure", "Lagbedu", "Obada"],
+  "OLORUNSOGO": [],
+  "OLUYOLE": ["ABAAFA", "CHALLENGE", "MUSLIM", "OLUNDE", "SANYO", "TMM"],
+  "ONA-ARA": ["Afcas Command", "Bioku Araba Command", "Idiroco Command", "Moga Command", "Ogbere Oloba Command", "Olounsogo Command"],
+  "ORELOPE": [],
+  "ORI-IRE": [],
+  "OYO EAST": ["DAY STAR", "DURBA", "GTC", "OBA ADEYEMI", "PEACE"],
+  "OYO WEST": ["Emmanuel Alayande Model", "Fasola", "Isokun", "Ladigbolu", "Opapa", "Oyo-Central"],
+  "SAKI EAST": ["16hill - Ogboroo", "Agbonle", "Alamodu", "Oje-owode", "Sepeteri"],
+  "SAKI WEST": ["Ajegunle", "Alade", "Asabari", "Challenge", "Down-hill", "Tops"],
+  "SURULERE": ["Gambari", "Iresapa", "Oko"],
+};
+
 export default function SignUp() {
   const [formData, setFormData] = useState({
     nationalIdCardNumber: "",
@@ -31,6 +68,7 @@ export default function SignUp() {
   });
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [availableUnits, setAvailableUnits] = useState<string[]>([]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,10 +129,22 @@ export default function SignUp() {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    
+    // If Area Command changes, update available Unit Commands
+    if (name === "areaCommand") {
+      setAvailableUnits(areaCommandsData[value] || []);
+      setFormData({
+        ...formData,
+        areaCommand: value,
+        unitCommand: "", // Reset unit command when area changes
+      });
+    } else {
+      setFormData({
+        ...formData,
+        [name]: value,
+      });
+    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -354,11 +404,39 @@ export default function SignUp() {
                       className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
                     >
                       <option value="">Select Area Command</option>
-                      <option value="Ibadan">Ibadan</option>
-                      <option value="Ogbomoso">Ogbomoso</option>
-                      <option value="Oyo">Oyo</option>
-                      <option value="Iseyin">Iseyin</option>
-                      <option value="Saki">Saki</option>
+                      <option value="AFIJIO">AFIJIO</option>
+                      <option value="AKINYELE">AKINYELE</option>
+                      <option value="ATIBA">ATIBA</option>
+                      <option value="ATISBO">ATISBO</option>
+                      <option value="EGBEDA">EGBEDA</option>
+                      <option value="IBADAN NORTH">IBADAN NORTH</option>
+                      <option value="IBADAN NORTH EAST">IBADAN NORTH EAST</option>
+                      <option value="IBADAN NORTH WEST">IBADAN NORTH WEST</option>
+                      <option value="IBADAN SOUTH EAST">IBADAN SOUTH EAST</option>
+                      <option value="IBADAN SOUTH WEST">IBADAN SOUTH WEST</option>
+                      <option value="IBARAPA CENTRAL">IBARAPA CENTRAL</option>
+                      <option value="IBARAPA EAST">IBARAPA EAST</option>
+                      <option value="IBARAPA NORTH">IBARAPA NORTH</option>
+                      <option value="IDO">IDO</option>
+                      <option value="IREPO">IREPO</option>
+                      <option value="ISEYIN">ISEYIN</option>
+                      <option value="ITESIWAJU">ITESIWAJU</option>
+                      <option value="IWAJOWA">IWAJOWA</option>
+                      <option value="KAJOLA">KAJOLA</option>
+                      <option value="LAGELU">LAGELU</option>
+                      <option value="OGBOMOSHO NORTH">OGBOMOSHO NORTH</option>
+                      <option value="OGBOMOSHO SOUTH">OGBOMOSHO SOUTH</option>
+                      <option value="OGO-OLUWA">OGO-OLUWA</option>
+                      <option value="OLORUNSOGO">OLORUNSOGO</option>
+                      <option value="OLUYOLE">OLUYOLE</option>
+                      <option value="ONA-ARA">ONA-ARA</option>
+                      <option value="ORELOPE">ORELOPE</option>
+                      <option value="ORI-IRE">ORI-IRE</option>
+                      <option value="OYO EAST">OYO EAST</option>
+                      <option value="OYO WEST">OYO WEST</option>
+                      <option value="SAKI EAST">SAKI EAST</option>
+                      <option value="SAKI WEST">SAKI WEST</option>
+                      <option value="SURULERE">SURULERE</option>
                     </select>
                   </div>
 
@@ -372,42 +450,17 @@ export default function SignUp() {
                       value={formData.unitCommand}
                       onChange={handleChange}
                       required
-                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                      disabled={!formData.areaCommand}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
                     >
-                      <option value="">Select Unit Command</option>
-                      <option value="Afijio">Afijio</option>
-                      <option value="Akinyele">Akinyele</option>
-                      <option value="Atiba">Atiba</option>
-                      <option value="Atisbo">Atisbo</option>
-                      <option value="Egbeda">Egbeda</option>
-                      <option value="Ibadan North">Ibadan North</option>
-                      <option value="Ibadan North East">Ibadan North East</option>
-                      <option value="Ibadan North West">Ibadan North West</option>
-                      <option value="Ibadan South East">Ibadan South East</option>
-                      <option value="Ibadan South West">Ibadan South West</option>
-                      <option value="Ibarapa Central">Ibarapa Central</option>
-                      <option value="Ibarapa East">Ibarapa East</option>
-                      <option value="Ibarapa North">Ibarapa North</option>
-                      <option value="Ido">Ido</option>
-                      <option value="Irepo">Irepo</option>
-                      <option value="Iseyin">Iseyin</option>
-                      <option value="Itesiwaju">Itesiwaju</option>
-                      <option value="Iwajowa">Iwajowa</option>
-                      <option value="Kajola">Kajola</option>
-                      <option value="Lagelu">Lagelu</option>
-                      <option value="Ogbomoso North">Ogbomoso North</option>
-                      <option value="Ogbomoso South">Ogbomoso South</option>
-                      <option value="Ogo Oluwa">Ogo Oluwa</option>
-                      <option value="Olorunsogo">Olorunsogo</option>
-                      <option value="Oluyole">Oluyole</option>
-                      <option value="Ona Ara">Ona Ara</option>
-                      <option value="Orelope">Orelope</option>
-                      <option value="Ori Ire">Ori Ire</option>
-                      <option value="Oyo East">Oyo East</option>
-                      <option value="Oyo West">Oyo West</option>
-                      <option value="Saki East">Saki East</option>
-                      <option value="Saki West">Saki West</option>
-                      <option value="Surulere">Surulere</option>
+                      <option value="">
+                        {formData.areaCommand ? "Select Unit Command" : "Select Area Command First"}
+                      </option>
+                      {availableUnits.map((unit) => (
+                        <option key={unit} value={unit}>
+                          {unit}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
