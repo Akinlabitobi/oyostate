@@ -75,6 +75,15 @@ export default function FinancialReportForm() {
         areaCommand: selectedMember.areaCommand || '',
         unitCommand: selectedMember.unitCommand?.name || ''
       }));
+    } else {
+      // Reset when no member selected
+      setFormData(prev => ({
+        ...prev,
+        userId: '',
+        memberName: '',
+        areaCommand: '',
+        unitCommand: ''
+      }));
     }
   };
 
@@ -133,7 +142,11 @@ export default function FinancialReportForm() {
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  const areaCommands = Array.from(new Set(members.map(m => m.areaCommand).filter(Boolean)));
+  // Predefined area commands - add more as needed
+  const predefinedAreaCommands = ['Ibadan Zone', 'Ogbomoso Zone', 'Oyo Zone', 'Oke-Ogun Zone'];
+  const memberAreaCommands = Array.from(new Set(members.map(m => m.areaCommand).filter(Boolean)));
+  const areaCommands = Array.from(new Set([...predefinedAreaCommands, ...memberAreaCommands])).sort();
+  
   const unitCommands = Array.from(new Set(members.map(m => m.unitCommand?.name).filter(Boolean)));
 
   return (

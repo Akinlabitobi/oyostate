@@ -261,13 +261,24 @@ export default function MarkAttendance() {
 
               {/* Search */}
               <div className="mb-6">
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search by name or membership ID..."
-                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
-                />
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Search Members
+                </label>
+                <div className="relative">
+                  <i className='bx bx-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-xl'></i>
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search by name or membership ID..."
+                    className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+                {searchTerm && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    Found {filteredMembers.length} member{filteredMembers.length !== 1 ? 's' : ''}
+                  </p>
+                )}
               </div>
 
               {/* Attendance List */}
