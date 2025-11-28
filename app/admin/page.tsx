@@ -10,8 +10,19 @@ interface Member {
   id: string;
   name: string;
   email: string;
+  phone: string;
+  whatsappNumber: string;
   rank: string;
   unitCommand: string;
+  areaCommand: string;
+  position: string;
+  nationalIdCardNumber: string;
+  stateFormNumber: string;
+  yearOfIntake: string;
+  educationQualification: string;
+  occupation: string;
+  specialDepartment: string;
+  homeAddress: string;
   joinDate: string;
   status: string;
 }
@@ -73,10 +84,21 @@ export default function AdminDashboard() {
             id: user.id,
             name: user.fullName,
             email: user.email,
+            phone: user.phone || 'N/A',
+            whatsappNumber: user.whatsappNumber || 'N/A',
             rank: user.rank.split('_').map((word: string) => 
               word.charAt(0) + word.slice(1).toLowerCase()
             ).join(' '),
             unitCommand: user.unitCommand?.name || 'N/A',
+            areaCommand: user.areaCommand || 'N/A',
+            position: user.position || 'N/A',
+            nationalIdCardNumber: user.nationalIdCardNumber || 'N/A',
+            stateFormNumber: user.stateFormNumber || 'N/A',
+            yearOfIntake: user.yearOfIntake || 'N/A',
+            educationQualification: user.educationQualification || 'N/A',
+            occupation: user.occupation || 'N/A',
+            specialDepartment: user.specialDepartment || 'None',
+            homeAddress: user.homeAddress || 'N/A',
             joinDate: new Date(user.joinDate).toLocaleDateString('en-US', {
               year: 'numeric',
               month: 'short',
@@ -679,8 +701,13 @@ export default function AdminDashboard() {
                           <tr>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Name</th>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Email</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Phone</th>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Rank</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Position</th>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Unit Command</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Area Command</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Occupation</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Special Dept.</th>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Status</th>
                             <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Actions</th>
                           </tr>
@@ -690,8 +717,21 @@ export default function AdminDashboard() {
                             <tr key={member.id} className="hover:bg-gray-50">
                               <td className="px-4 py-4 text-sm font-medium text-gray-900">{member.name}</td>
                               <td className="px-4 py-4 text-sm text-gray-600">{member.email}</td>
+                              <td className="px-4 py-4 text-sm text-gray-600">{member.phone}</td>
                               <td className="px-4 py-4 text-sm text-gray-600">{member.rank}</td>
+                              <td className="px-4 py-4 text-sm text-gray-600">{member.position}</td>
                               <td className="px-4 py-4 text-sm text-gray-600">{member.unitCommand}</td>
+                              <td className="px-4 py-4 text-sm text-gray-600">{member.areaCommand}</td>
+                              <td className="px-4 py-4 text-sm text-gray-600">{member.occupation}</td>
+                              <td className="px-4 py-4 text-sm text-gray-600">
+                                {member.specialDepartment !== 'None' ? (
+                                  <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-semibold">
+                                    {member.specialDepartment}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
                               <td className="px-4 py-4">
                                 <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                                   member.status === "Active" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"

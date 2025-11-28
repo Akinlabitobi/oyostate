@@ -36,6 +36,7 @@ model User {
   yearOfIntake  String?
   educationQualification String?
   occupation    String?
+  specialDepartment String?
   
   // Relationships
   unitCommandId String?
@@ -343,8 +344,11 @@ enum Rank {
   SERGEANT
   INSPECTOR
   CHIEF_INSPECTOR
-  ASSISTANT_SUPERINTENDENT
+  ASSISTANT_SUPERINTENDENT_II
+  ASSISTANT_SUPERINTENDENT_I
   DEPUTY_SUPERINTENDENT
+  SUPERINTENDENT
+  ASSISTANT_SUPERINTENDENT
   CHIEF_SUPERINTENDENT
   ASSISTANT_COMMANDER
   DEPUTY_COMMANDER

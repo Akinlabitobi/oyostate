@@ -30,6 +30,7 @@ export default function UploadMembers() {
     occupation: '',
     educationQualification: '',
     emergencyContact: '',
+    specialDepartment: '',
   });
 
   const handleManualFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -61,6 +62,7 @@ export default function UploadMembers() {
       occupation: '',
       educationQualification: '',
       emergencyContact: '',
+      specialDepartment: '',
     });
   };
 
@@ -353,8 +355,20 @@ export default function UploadMembers() {
                     <option value="LANCE_CORPORAL">Lance Corporal</option>
                     <option value="CORPORAL">Corporal</option>
                     <option value="SERGEANT">Sergeant</option>
-                    <option value="STAFF_SERGEANT">Staff Sergeant</option>
-                    <option value="WARRANT_OFFICER">Warrant Officer</option>
+                    <option value="INSPECTOR">Inspector</option>
+                    <option value="CHIEF_INSPECTOR">Chief Inspector</option>
+                    <option value="ASSISTANT_SUPERINTENDENT_II">Assistant Superintendent II</option>
+                    <option value="ASSISTANT_SUPERINTENDENT_I">Assistant Superintendent I</option>
+                    <option value="DEPUTY_SUPERINTENDENT">Deputy Superintendent</option>
+                    <option value="SUPERINTENDENT">Superintendent</option>
+                    <option value="ASSISTANT_SUPERINTENDENT">Assistant Superintendent of Man O' War</option>
+                    <option value="CHIEF_SUPERINTENDENT">Chief Superintendent of Man O' War</option>
+                    <option value="ASSISTANT_COMMANDER">Assistant Commander</option>
+                    <option value="DEPUTY_COMMANDER">Deputy Commander</option>
+                    <option value="COMMANDER">Commander</option>
+                    <option value="ASSISTANT_NATIONAL_COMMANDER">Assistant National Commander</option>
+                    <option value="DEPUTY_NATIONAL_COMMANDER">Deputy National Commander</option>
+                    <option value="NATIONAL_COMMANDER">National Commander</option>
                   </select>
                 </div>
 
@@ -426,6 +440,27 @@ export default function UploadMembers() {
                     onChange={handleManualFormChange}
                     className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Special Department</label>
+                  <select
+                    name="specialDepartment"
+                    value={formData.specialDepartment}
+                    onChange={handleManualFormChange}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  >
+                    <option value="">None</option>
+                    <option value="Medical">Medical</option>
+                    <option value="Engineering">Engineering</option>
+                    <option value="Communications">Communications</option>
+                    <option value="Intelligence">Intelligence</option>
+                    <option value="Logistics">Logistics</option>
+                    <option value="Training">Training</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Legal">Legal</option>
+                    <option value="Administration">Administration</option>
+                  </select>
                 </div>
 
                 <div className="md:col-span-2">

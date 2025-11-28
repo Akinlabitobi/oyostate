@@ -104,6 +104,7 @@ export async function POST(request: Request) {
             yearOfIntake: member.yearOfIntake || new Date().getFullYear().toString(),
             educationQualification: member.educationQualification || '',
             occupation: member.occupation || '',
+            specialDepartment: member.specialDepartment || '',
             unitCommandId,
             areaCommand: member.areaCommand || '',
             emergencyContact: member.emergencyContact || '',

@@ -64,6 +64,7 @@ export default function SignUp() {
     homeAddress: "",
     educationQualification: "",
     occupation: "",
+    specialDepartment: "",
     profileImage: null as File | null,
   });
 
@@ -107,6 +108,7 @@ export default function SignUp() {
         homeAddress: formData.homeAddress,
         educationQualification: formData.educationQualification,
         occupation: formData.occupation,
+        specialDepartment: formData.specialDepartment,
         profileImage: imagePreview,
       }),
     })
@@ -483,8 +485,11 @@ export default function SignUp() {
                       <option value="SERGEANT">Sergeant</option>
                       <option value="INSPECTOR">Inspector</option>
                       <option value="CHIEF_INSPECTOR">Chief Inspector</option>
+                      <option value="ASSISTANT_SUPERINTENDENT_II">Assistant Superintendent II</option>
+                      <option value="ASSISTANT_SUPERINTENDENT_I">Assistant Superintendent I</option>
+                      <option value="DEPUTY_SUPERINTENDENT">Deputy Superintendent</option>
+                      <option value="SUPERINTENDENT">Superintendent</option>
                       <option value="ASSISTANT_SUPERINTENDENT">Assistant Superintendent of Man O&apos; War</option>
-                      <option value="DEPUTY_SUPERINTENDENT">Deputy Superintendent of Man O&apos; War</option>
                       <option value="CHIEF_SUPERINTENDENT">Chief Superintendent of Man O&apos; War</option>
                       <option value="ASSISTANT_MOW_COMMANDER">Assistant Man O&apos; War Commander</option>
                       <option value="DEPUTY_MOW_COMMANDER">Deputy Man O&apos; War Commander</option>
@@ -594,6 +599,30 @@ export default function SignUp() {
                       className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
                       placeholder="e.g. Teacher, Engineer, Business Owner"
                     />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="specialDepartment" className="block text-sm font-semibold text-gray-700 mb-2">
+                      Special Department <span className="text-gray-500">(Optional)</span>
+                    </label>
+                    <select
+                      id="specialDepartment"
+                      name="specialDepartment"
+                      value={formData.specialDepartment}
+                      onChange={handleChange}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                    >
+                      <option value="">None - Select if applicable</option>
+                      <option value="Medical">Medical</option>
+                      <option value="Engineering">Engineering</option>
+                      <option value="Communications">Communications</option>
+                      <option value="Intelligence">Intelligence</option>
+                      <option value="Logistics">Logistics</option>
+                      <option value="Training">Training</option>
+                      <option value="Finance">Finance</option>
+                      <option value="Legal">Legal</option>
+                      <option value="Administration">Administration</option>
+                    </select>
                   </div>
                 </div>
               </div>
