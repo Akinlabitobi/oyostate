@@ -642,13 +642,22 @@ export default function AdminDashboard() {
                 <div>
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <h2 className="text-2xl font-bold text-blue-900">All Members</h2>
-                    <input
-                      type="text"
-                      placeholder="Search members..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none w-full md:w-64"
-                    />
+                    <div className="flex gap-3 w-full md:w-auto">
+                      <Link
+                        href="/upload-members"
+                        className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-all flex items-center gap-2"
+                      >
+                        <i className='bx bx-upload'></i>
+                        Upload Members
+                      </Link>
+                      <input
+                        type="text"
+                        placeholder="Search members..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none w-full md:w-64"
+                      />
+                    </div>
                   </div>
                   <div className="overflow-x-auto">
                     {loading ? (
