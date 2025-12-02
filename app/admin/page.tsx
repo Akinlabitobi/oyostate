@@ -308,9 +308,15 @@ export default function AdminDashboard() {
       try {
         const response = await fetch('/api/finance');
         const data = await response.json();
-        setFinanceRecords(data);
+        if (Array.isArray(data)) {
+          setFinanceRecords(data);
+        } else {
+          console.error('Finance API returned non-array:', data);
+          setFinanceRecords([]);
+        }
       } catch (error) {
         console.error('Error fetching finance records:', error);
+        setFinanceRecords([]);
       }
     };
     
@@ -318,9 +324,15 @@ export default function AdminDashboard() {
       try {
         const response = await fetch('/api/donations');
         const data = await response.json();
-        setDonations(data);
+        if (Array.isArray(data)) {
+          setDonations(data);
+        } else {
+          console.error('Donations API returned non-array:', data);
+          setDonations([]);
+        }
       } catch (error) {
         console.error('Error fetching donations:', error);
+        setDonations([]);
       }
     };
     
@@ -328,9 +340,15 @@ export default function AdminDashboard() {
       try {
         const response = await fetch('/api/disciplinary');
         const data = await response.json();
-        setDisciplinaryActions(data);
+        if (Array.isArray(data)) {
+          setDisciplinaryActions(data);
+        } else {
+          console.error('Disciplinary API returned non-array:', data);
+          setDisciplinaryActions([]);
+        }
       } catch (error) {
         console.error('Error fetching disciplinary actions:', error);
+        setDisciplinaryActions([]);
       }
     };
     
@@ -338,9 +356,15 @@ export default function AdminDashboard() {
       try {
         const response = await fetch('/api/financial-reports');
         const data = await response.json();
-        setFinancialReports(data);
+        if (Array.isArray(data)) {
+          setFinancialReports(data);
+        } else {
+          console.error('Financial Reports API returned non-array:', data);
+          setFinancialReports([]);
+        }
       } catch (error) {
         console.error('Error fetching financial reports:', error);
+        setFinancialReports([]);
       }
     };
     
@@ -348,9 +372,15 @@ export default function AdminDashboard() {
       try {
         const response = await fetch('/api/attendance-records');
         const data = await response.json();
-        setAttendanceRecords(data);
+        if (Array.isArray(data)) {
+          setAttendanceRecords(data);
+        } else {
+          console.error('Attendance API returned non-array:', data);
+          setAttendanceRecords([]);
+        }
       } catch (error) {
         console.error('Error fetching attendance records:', error);
+        setAttendanceRecords([]);
       }
     };
 
@@ -385,9 +415,9 @@ export default function AdminDashboard() {
     activeMembers: members.filter(m => m.status === "Active").length,
     pendingReports: reports.filter(r => r.status === "Pending").length,
     totalReports: reports.length,
-    totalDonations: donations.reduce((sum, d) => sum + d.amount, 0),
-    pendingFinance: financeRecords.filter(f => f.status === "PENDING").length,
-    activeDisciplinary: disciplinaryActions.filter(d => d.status === "ACTIVE").length,
+    totalDonations: donations.reduce((sum, d) => sum + (d?.amount || 0), 0),
+    pendingFinance: financeRecords.filter(f => f?.status === "PENDING").length,
+    activeDisciplinary: disciplinaryActions.filter(d => d?.status === "ACTIVE").length,
   };
 
   const handleSendMessage = async () => {
