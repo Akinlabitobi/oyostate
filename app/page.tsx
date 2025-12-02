@@ -91,9 +91,15 @@ export default function Home() {
       try {
         const response = await fetch('/api/events?upcoming=true&limit=6');
         const data = await response.json();
-        setUpcomingEvents(data);
+        // Ensure data is an array before setting
+        if (Array.isArray(data)) {
+          setUpcomingEvents(data);
+        } else {
+          setUpcomingEvents([]);
+        }
       } catch (error) {
         console.error('Error fetching events:', error);
+        setUpcomingEvents([]);
       } finally {
         setLoadingEvents(false);
       }

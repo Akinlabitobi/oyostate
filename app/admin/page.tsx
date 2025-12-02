@@ -358,9 +358,15 @@ export default function AdminDashboard() {
       try {
         const response = await fetch('/api/events');
         const data = await response.json();
-        setEvents(data);
+        if (Array.isArray(data)) {
+          setEvents(data);
+        } else {
+          console.error('Events API returned non-array:', data);
+          setEvents([]);
+        }
       } catch (error) {
         console.error('Error fetching events:', error);
+        setEvents([]);
       }
     };
     
@@ -1799,7 +1805,8 @@ export default function AdminDashboard() {
                                         if (res.ok) {
                                           showToast(`Event ${event.isActive ? 'deactivated' : 'activated'} successfully`, 'success');
                                           const eventsRes = await fetch('/api/events');
-                                          setEvents(await eventsRes.json());
+                                          const eventsData = await eventsRes.json();
+                                          if (Array.isArray(eventsData)) setEvents(eventsData);
                                         }
                                       } catch (error) {
                                         showToast('Error updating event status', 'error');
@@ -1820,7 +1827,8 @@ export default function AdminDashboard() {
                                         if (res.ok) {
                                           showToast('Event deleted successfully', 'success');
                                           const eventsRes = await fetch('/api/events');
-                                          setEvents(await eventsRes.json());
+                                          const eventsData = await eventsRes.json();
+                                          if (Array.isArray(eventsData)) setEvents(eventsData);
                                         }
                                       } catch (error) {
                                         showToast('Error deleting event', 'error');
@@ -2834,7 +2842,8 @@ export default function AdminDashboard() {
                         showToast('Event created successfully', 'success');
                         setShowAddEventModal(false);
                         const eventsRes = await fetch('/api/events');
-                        setEvents(await eventsRes.json());
+                        const eventsData = await eventsRes.json();
+                        if (Array.isArray(eventsData)) setEvents(eventsData);
                       } else {
                         showToast('Failed to create event', 'error');
                       }
@@ -3090,7 +3099,8 @@ export default function AdminDashboard() {
                         showToast('Event updated successfully', 'success');
                         setShowEditEventModal(false);
                         const eventsRes = await fetch('/api/events');
-                        setEvents(await eventsRes.json());
+                        const eventsData = await eventsRes.json();
+                        if (Array.isArray(eventsData)) setEvents(eventsData);
                       } else {
                         showToast('Failed to update event', 'error');
                       }
