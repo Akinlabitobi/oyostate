@@ -387,7 +387,7 @@ export default function Home() {
             <div className="card">
               <div className="relative w-full" style={{ height: "350px" }}>
                 <Image
-                  src="/image/Cheif of satff.jpeg"
+                  src="/image/Cheif%20of%20satff.jpeg"
                   alt="Chief of Staff"
                   fill
                   className="object-contain"
