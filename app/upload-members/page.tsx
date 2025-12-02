@@ -361,8 +361,8 @@ export default function UploadMembers() {
                     <option value="ASSISTANT_SUPERINTENDENT_I">Assistant Superintendent I</option>
                     <option value="DEPUTY_SUPERINTENDENT">Deputy Superintendent</option>
                     <option value="SUPERINTENDENT">Superintendent</option>
-                    <option value="ASSISTANT_SUPERINTENDENT">Assistant Superintendent of Man O' War</option>
-                    <option value="CHIEF_SUPERINTENDENT">Chief Superintendent of Man O' War</option>
+                    <option value="ASSISTANT_SUPERINTENDENT">Assistant Superintendent of Man O&apos; War</option>
+                    <option value="CHIEF_SUPERINTENDENT">Chief Superintendent of Man O&apos; War</option>
                     <option value="ASSISTANT_COMMANDER">Assistant Commander</option>
                     <option value="DEPUTY_COMMANDER">Deputy Commander</option>
                     <option value="COMMANDER">Commander</option>

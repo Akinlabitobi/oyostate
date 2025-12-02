@@ -2778,11 +2778,12 @@ export default function AdminDashboard() {
                   <div className="space-y-2">
                     <p className="text-sm text-gray-600 font-medium">{eventForm.carouselImages.length} image(s) added:</p>
                     <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
-                      {eventForm.carouselImages.map((img, index) => (
+                      {eventForm.carouselImages.map((imgSrc, index) => (
                         <div key={index} className="relative group bg-gray-100 rounded-lg p-2 flex items-center gap-2">
                           <div className="w-12 h-12 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img 
-                              src={img} 
+                              src={imgSrc} 
                               alt={`Carousel ${index + 1}`} 
                               className="w-full h-full object-cover"
                               onError={(e) => {
@@ -2791,7 +2792,7 @@ export default function AdminDashboard() {
                             />
                           </div>
                           <span className="text-xs text-gray-600 truncate flex-1">
-                            {img.startsWith('data:') ? `Image ${index + 1} (uploaded)` : img}
+                            {imgSrc.startsWith('data:') ? `Image ${index + 1} (uploaded)` : imgSrc}
                           </span>
                           <button
                             type="button"
@@ -3034,11 +3035,12 @@ export default function AdminDashboard() {
                   <div className="space-y-2">
                     <p className="text-sm text-gray-600 font-medium">{eventForm.carouselImages.length} image(s) added:</p>
                     <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
-                      {eventForm.carouselImages.map((img, index) => (
+                      {eventForm.carouselImages.map((imgSrc, index) => (
                         <div key={index} className="relative group bg-gray-100 rounded-lg p-2 flex items-center gap-2">
                           <div className="w-12 h-12 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img 
-                              src={img} 
+                              src={imgSrc} 
                               alt={`Carousel ${index + 1}`} 
                               className="w-full h-full object-cover"
                               onError={(e) => {
@@ -3047,7 +3049,7 @@ export default function AdminDashboard() {
                             />
                           </div>
                           <span className="text-xs text-gray-600 truncate flex-1">
-                            {img.startsWith('data:') ? `Image ${index + 1} (uploaded)` : img}
+                            {imgSrc.startsWith('data:') ? `Image ${index + 1} (uploaded)` : imgSrc}
                           </span>
                           <button
                             type="button"
