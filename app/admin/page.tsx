@@ -6,25 +6,92 @@ import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
+// Universal Area Commands and Unit Commands Data
+const areaCommandsData: Record<string, string[]> = {
+  "IBADAN METRO 1": ["BODIJA", "AGODI", "SANGO", "MOKOLA"],
+  "IBADAN METRO 2": ["DUGBE", "CHALLENGE", "RING ROAD", "ALESHINLOYE"],
+  "IBADAN METRO 3": ["APATA", "OLOGUNERU", "AKOBO", "OJOO"],
+  "IBADAN METRO 4": ["IYANA CHURCH", "OLUYOLE", "IWO ROAD", "BASHORUN"],
+  "IBADAN METRO 5": ["OKE-ADO", "YEMETU", "BEERE", "MAPO"],
+  "IBADAN NORTH": ["AGBOWO", "UI", "OYO ROAD", "IJOKODO"],
+  "IBADAN SOUTH": ["OLOMI", "FELELE", "ACADEMY", "MOLETE"],
+  "IBADAN EAST": ["IKORODU ROAD", "MONATAN", "LIBERTY", "SANYO"],
+  "IBADAN WEST": ["JERICHO", "UCH", "ELEIYELE", "ELEYELE"],
+  "OYO TOWN": ["OYO NORTH", "OYO SOUTH", "OYO EAST", "OYO WEST"],
+  "OGBOMOSO NORTH": ["OKE-ELERIN", "SABO", "GENERAL", "STADIUM"],
+  "OGBOMOSO SOUTH": ["TAKIE", "ISALE GENERAL", "CARETAKER", "MASIFA"],
+  "ISEYIN": ["ISEYIN CENTRAL", "ISEYIN NORTH", "ISEYIN SOUTH", "ISEYIN WEST"],
+  "SAKI": ["SAKI EAST", "SAKI WEST", "SAKI CENTRAL", "SAKI NORTH"],
+  "OKEHO": ["OKEHO CENTRAL", "OKEHO NORTH", "OKEHO SOUTH", "OKEHO WEST"],
+  "IGBOHO": ["IGBOHO CENTRAL", "IGBOHO NORTH", "IGBOHO SOUTH", "IGBOHO EAST"],
+  "KISI": ["KISI CENTRAL", "KISI NORTH", "KISI SOUTH", "KISI EAST"],
+  "IGBETI": ["IGBETI CENTRAL", "IGBETI NORTH", "IGBETI SOUTH", "IGBETI WEST"],
+  "ERUWA": ["ERUWA CENTRAL", "ERUWA NORTH", "ERUWA SOUTH", "ERUWA EAST"],
+  "LANLATE": ["LANLATE CENTRAL", "LANLATE NORTH", "LANLATE SOUTH", "LANLATE WEST"],
+  "IGBO-ORA": ["IGBO-ORA CENTRAL", "IGBO-ORA NORTH", "IGBO-ORA SOUTH", "IGBO-ORA EAST"],
+  "FIDITI": ["FIDITI CENTRAL", "FIDITI NORTH", "FIDITI SOUTH", "FIDITI WEST"],
+  "LALUPON": ["LALUPON CENTRAL", "LALUPON NORTH", "LALUPON SOUTH", "LALUPON EAST"],
+  "EGBEDA": ["EGBEDA CENTRAL", "EGBEDA NORTH", "EGBEDA SOUTH", "EGBEDA WEST"],
+  "ONA-ARA": ["ONA-ARA CENTRAL", "ONA-ARA NORTH", "ONA-ARA SOUTH", "ONA-ARA EAST"],
+  "AKINYELE": ["AKINYELE CENTRAL", "AKINYELE NORTH", "AKINYELE SOUTH", "AKINYELE WEST"],
+  "IDO": ["IDO CENTRAL", "IDO NORTH", "IDO SOUTH", "IDO EAST"],
+  "IWAJOWA": ["IWAJOWA CENTRAL", "IWAJOWA NORTH", "IWAJOWA SOUTH", "IWAJOWA WEST"],
+  "KAJOLA": ["KAJOLA CENTRAL", "KAJOLA NORTH", "KAJOLA SOUTH", "KAJOLA EAST"],
+  "ATIBA": ["ATIBA CENTRAL", "ATIBA NORTH", "ATIBA SOUTH", "ATIBA WEST"],
+  "OLORUNSOGO": ["OLORUNSOGO CENTRAL", "OLORUNSOGO NORTH", "OLORUNSOGO SOUTH", "OLORUNSOGO EAST"],
+  "IREPO": ["IREPO CENTRAL", "IREPO NORTH", "IREPO SOUTH", "IREPO WEST"],
+  "ORELOPE": ["ORELOPE CENTRAL", "ORELOPE NORTH", "ORELOPE SOUTH", "ORELOPE EAST"],
+  "SURULERE": ["SURULERE CENTRAL", "SURULERE NORTH", "SURULERE SOUTH", "SURULERE WEST"],
+};
+
+// Official Man O' War Ranks
+const officialRanks = [
+  { value: "PRIVATE", label: "Private" },
+  { value: "LANCE_CORPORAL", label: "Lance Corporal" },
+  { value: "CORPORAL", label: "Corporal" },
+  { value: "SERGEANT", label: "Sergeant" },
+  { value: "INSPECTOR", label: "Inspector" },
+  { value: "CHIEF_INSPECTOR", label: "Chief Inspector" },
+  { value: "ASSISTANT_SUPERINTENDENT_II", label: "Assistant Superintendent II" },
+  { value: "ASSISTANT_SUPERINTENDENT_I", label: "Assistant Superintendent I" },
+  { value: "DEPUTY_SUPERINTENDENT", label: "Deputy Superintendent" },
+  { value: "SUPERINTENDENT", label: "Superintendent" },
+  { value: "ASSISTANT_SUPERINTENDENT", label: "Assistant Superintendent" },
+  { value: "CHIEF_SUPERINTENDENT", label: "Chief Superintendent" },
+  { value: "ASSISTANT_COMMANDER", label: "Assistant Commander" },
+  { value: "DEPUTY_COMMANDER", label: "Deputy Commander" },
+  { value: "COMMANDER", label: "Commander" },
+  { value: "ASSISTANT_NATIONAL_COMMANDER", label: "Assistant National Commander" },
+  { value: "DEPUTY_NATIONAL_COMMANDER", label: "Deputy National Commander" },
+  { value: "NATIONAL_COMMANDER", label: "National Commander" },
+];
+
 interface Member {
   id: string;
   name: string;
+  surname: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
   email: string;
   phone: string;
   whatsappNumber: string;
   rank: string;
+  rankDisplay: string;
   unitCommand: string;
   areaCommand: string;
   position: string;
   nationalIdCardNumber: string;
   stateFormNumber: string;
   yearOfIntake: string;
+  yearOfRankConfirmation: string;
   educationQualification: string;
   occupation: string;
   specialDepartment: string;
   homeAddress: string;
   joinDate: string;
   status: string;
+  statusDisplay: string;
 }
 
 interface Report {
@@ -37,7 +104,7 @@ interface Report {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary" | "financial-reports" | "attendance">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary" | "financial-reports" | "attendance" | "events">("overview");
   const [searchTerm, setSearchTerm] = useState("");
   const [messageType, setMessageType] = useState<"all" | "specific">("all");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -53,11 +120,43 @@ export default function AdminDashboard() {
   const [viewReportModal, setViewReportModal] = useState(false);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [editForm, setEditForm] = useState({
+    // Personal Info
+    surname: '',
+    firstName: '',
+    lastName: '',
     fullName: '',
     email: '',
     phone: '',
+    whatsappNumber: '',
+    homeAddress: '',
+    dateOfBirth: '',
+    gender: '',
+    emergencyContact: '',
+    // ID Numbers
+    nationalIdCardNumber: '',
+    stateFormNumber: '',
+    // MOW Details
+    areaCommand: '',
+    unitCommand: '',
     rank: '',
+    position: '',
+    yearOfRankConfirmation: '',
+    yearOfIntake: '',
+    // Education
+    educationQualification: '',
+    occupation: '',
+    specialDepartment: '',
+    // Status
     status: 'ACTIVE'
+  });
+  const [editFinancialReportModal, setEditFinancialReportModal] = useState(false);
+  const [selectedFinancialReport, setSelectedFinancialReport] = useState<any>(null);
+  const [financialReportEditForm, setFinancialReportEditForm] = useState({
+    monthlyDues: '',
+    amountPaid: '',
+    balance: '',
+    debt: '',
+    remarks: ''
   });
   const [toast, setToast] = useState<{show: boolean, message: string, type: 'success' | 'error'}>({show: false, message: '', type: 'success'});
   
@@ -67,6 +166,51 @@ export default function AdminDashboard() {
   const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
   const [financialReports, setFinancialReports] = useState<any[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
+
+  // Events state
+  const [events, setEvents] = useState<any[]>([]);
+  const [showAddEventModal, setShowAddEventModal] = useState(false);
+  const [showEditEventModal, setShowEditEventModal] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<any>(null);
+  const [eventForm, setEventForm] = useState({
+    title: '',
+    description: '',
+    location: '',
+    eventDate: '',
+    eventTime: '',
+    eventType: 'MEETING',
+    imageUrl: '',
+    carouselImages: [] as string[]
+  });
+  const [newCarouselImage, setNewCarouselImage] = useState('');
+
+  // Unit commands based on selected area command
+  const [unitCommands, setUnitCommands] = useState<string[]>([]);
+
+  // Finance form state
+  const [showAddFinanceModal, setShowAddFinanceModal] = useState(false);
+  const [financeForm, setFinanceForm] = useState({
+    type: '',
+    category: '',
+    amount: '',
+    description: '',
+    payerName: '',
+    areaCommand: '',
+    unitCommand: '',
+    paymentMethod: '',
+    referenceNumber: ''
+  });
+
+  // Disciplinary form state
+  const [showDisciplinaryModal, setShowDisciplinaryModal] = useState(false);
+  const [disciplinaryForm, setDisciplinaryForm] = useState({
+    userId: '',
+    actionType: '',
+    offense: '',
+    description: '',
+    startDate: new Date().toISOString().split('T')[0],
+    endDate: ''
+  });
 
   // Fetch real users from API
   useEffect(() => {
@@ -83,18 +227,24 @@ export default function AdminDashboard() {
           const transformedMembers = data.users.map((user: any) => ({
             id: user.id,
             name: user.fullName,
+            surname: user.surname || '',
+            firstName: user.firstName || '',
+            lastName: user.lastName || '',
+            fullName: user.fullName || '',
             email: user.email,
             phone: user.phone || 'N/A',
             whatsappNumber: user.whatsappNumber || 'N/A',
-            rank: user.rank.split('_').map((word: string) => 
+            rank: user.rank,
+            rankDisplay: user.rank.split('_').map((word: string) => 
               word.charAt(0) + word.slice(1).toLowerCase()
             ).join(' '),
-            unitCommand: user.unitCommand?.name || 'N/A',
+            unitCommand: user.unitCommand?.name || user.unitCommand || 'N/A',
             areaCommand: user.areaCommand || 'N/A',
             position: user.position || 'N/A',
             nationalIdCardNumber: user.nationalIdCardNumber || 'N/A',
             stateFormNumber: user.stateFormNumber || 'N/A',
             yearOfIntake: user.yearOfIntake || 'N/A',
+            yearOfRankConfirmation: user.yearOfRankConfirmation || 'N/A',
             educationQualification: user.educationQualification || 'N/A',
             occupation: user.occupation || 'N/A',
             specialDepartment: user.specialDepartment || 'None',
@@ -104,7 +254,13 @@ export default function AdminDashboard() {
               month: 'short',
               day: 'numeric'
             }),
-            status: user.status === 'ACTIVE' ? 'Active' : user.status === 'INACTIVE' ? 'Inactive' : 'Suspended'
+            status: user.status,
+            statusDisplay: user.status === 'ACTIVE' ? 'Active' : 
+                           user.status === 'INACTIVE' ? 'Inactive' : 
+                           user.status === 'SUSPENDED' ? 'Suspended' :
+                           user.status === 'UNDER_QUERY' ? 'Under Query' :
+                           user.status === 'UNDER_PUNISHMENT' ? 'Under Punishment' :
+                           user.status === 'DISMISSED' ? 'Dismissed' : user.status
           }));
           
           console.log('Transformed members:', transformedMembers);
@@ -197,6 +353,16 @@ export default function AdminDashboard() {
         console.error('Error fetching attendance records:', error);
       }
     };
+
+    const fetchEvents = async () => {
+      try {
+        const response = await fetch('/api/events');
+        const data = await response.json();
+        setEvents(data);
+      } catch (error) {
+        console.error('Error fetching events:', error);
+      }
+    };
     
     fetchUsers();
     fetchReports();
@@ -205,6 +371,7 @@ export default function AdminDashboard() {
     fetchDisciplinaryActions();
     fetchFinancialReports();
     fetchAttendanceRecords();
+    fetchEvents();
   }, []);
 
   const stats = {
@@ -269,18 +436,87 @@ export default function AdminDashboard() {
     if (action === 'view') {
       setViewMemberModal(true);
     } else if (action === 'edit') {
+      // Set unit commands based on area command
+      if (member.areaCommand !== 'N/A' && areaCommandsData[member.areaCommand as keyof typeof areaCommandsData]) {
+        setUnitCommands(areaCommandsData[member.areaCommand as keyof typeof areaCommandsData]);
+      }
       setEditForm({
-        fullName: member.name,
+        surname: member.surname || '',
+        firstName: member.firstName || '',
+        lastName: member.lastName || '',
+        fullName: member.fullName || member.name || '',
         email: member.email,
-        phone: '',
-        rank: member.rank.toUpperCase().replace(/ /g, '_'),
-        status: member.status === 'Active' ? 'ACTIVE' : 'INACTIVE'
+        phone: member.phone !== 'N/A' ? member.phone : '',
+        whatsappNumber: member.whatsappNumber !== 'N/A' ? member.whatsappNumber : '',
+        homeAddress: member.homeAddress !== 'N/A' ? member.homeAddress : '',
+        dateOfBirth: '',
+        gender: '',
+        emergencyContact: '',
+        nationalIdCardNumber: member.nationalIdCardNumber !== 'N/A' ? member.nationalIdCardNumber : '',
+        stateFormNumber: member.stateFormNumber !== 'N/A' ? member.stateFormNumber : '',
+        areaCommand: member.areaCommand !== 'N/A' ? member.areaCommand : '',
+        unitCommand: member.unitCommand !== 'N/A' ? member.unitCommand : '',
+        rank: member.rank, // Keep original format (e.g., PRIVATE, LANCE_CORPORAL)
+        position: member.position !== 'N/A' ? member.position : '',
+        yearOfRankConfirmation: member.yearOfRankConfirmation !== 'N/A' ? member.yearOfRankConfirmation : '',
+        yearOfIntake: member.yearOfIntake !== 'N/A' ? member.yearOfIntake : '',
+        educationQualification: member.educationQualification !== 'N/A' ? member.educationQualification : '',
+        occupation: member.occupation !== 'N/A' ? member.occupation : '',
+        specialDepartment: member.specialDepartment !== 'None' ? member.specialDepartment : '',
+        status: member.status // Keep original format (e.g., ACTIVE, SUSPENDED)
       });
       setEditMemberModal(true);
     } else if (action === 'upgrade') {
       setUpgradeMemberModal(true);
     } else if (action === 'delete') {
       setDeleteMemberModal(true);
+    }
+  };
+
+  // Helper function to refresh members list
+  const refreshMembers = async () => {
+    const usersResponse = await fetch('/api/users');
+    const usersData = await usersResponse.json();
+    if (usersData.users) {
+      const transformedMembers = usersData.users.map((user: any) => ({
+        id: user.id,
+        name: user.fullName,
+        surname: user.surname || '',
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        fullName: user.fullName || '',
+        email: user.email,
+        phone: user.phone || 'N/A',
+        whatsappNumber: user.whatsappNumber || 'N/A',
+        rank: user.rank,
+        rankDisplay: user.rank.split('_').map((word: string) => 
+          word.charAt(0) + word.slice(1).toLowerCase()
+        ).join(' '),
+        unitCommand: user.unitCommand?.name || user.unitCommand || 'N/A',
+        areaCommand: user.areaCommand || 'N/A',
+        position: user.position || 'N/A',
+        nationalIdCardNumber: user.nationalIdCardNumber || 'N/A',
+        stateFormNumber: user.stateFormNumber || 'N/A',
+        yearOfIntake: user.yearOfIntake || 'N/A',
+        yearOfRankConfirmation: user.yearOfRankConfirmation || 'N/A',
+        educationQualification: user.educationQualification || 'N/A',
+        occupation: user.occupation || 'N/A',
+        specialDepartment: user.specialDepartment || 'None',
+        homeAddress: user.homeAddress || 'N/A',
+        joinDate: new Date(user.joinDate).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        }),
+        status: user.status,
+        statusDisplay: user.status === 'ACTIVE' ? 'Active' : 
+                       user.status === 'INACTIVE' ? 'Inactive' : 
+                       user.status === 'SUSPENDED' ? 'Suspended' :
+                       user.status === 'UNDER_QUERY' ? 'Under Query' :
+                       user.status === 'UNDER_PUNISHMENT' ? 'Under Punishment' :
+                       user.status === 'DISMISSED' ? 'Dismissed' : user.status
+      }));
+      setMembers(transformedMembers);
     }
   };
 
@@ -295,27 +531,7 @@ export default function AdminDashboard() {
       if (response.ok) {
         showToast('Member updated successfully', 'success');
         setEditMemberModal(false);
-        // Refresh members list
-        const usersResponse = await fetch('/api/users');
-        const usersData = await usersResponse.json();
-        if (usersData.users) {
-          const transformedMembers = usersData.users.map((user: any) => ({
-            id: user.id,
-            name: user.fullName,
-            email: user.email,
-            rank: user.rank.split('_').map((word: string) => 
-              word.charAt(0) + word.slice(1).toLowerCase()
-            ).join(' '),
-            unitCommand: user.unitCommand?.name || 'N/A',
-            joinDate: new Date(user.joinDate).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric'
-            }),
-            status: user.status === 'ACTIVE' ? 'Active' : user.status === 'INACTIVE' ? 'Inactive' : 'Suspended'
-          }));
-          setMembers(transformedMembers);
-        }
+        await refreshMembers();
       } else {
         showToast('Failed to update member', 'error');
       }
@@ -335,27 +551,7 @@ export default function AdminDashboard() {
       if (response.ok) {
         showToast('Member rank upgraded successfully', 'success');
         setUpgradeMemberModal(false);
-        // Refresh members list
-        const usersResponse = await fetch('/api/users');
-        const usersData = await usersResponse.json();
-        if (usersData.users) {
-          const transformedMembers = usersData.users.map((user: any) => ({
-            id: user.id,
-            name: user.fullName,
-            email: user.email,
-            rank: user.rank.split('_').map((word: string) => 
-              word.charAt(0) + word.slice(1).toLowerCase()
-            ).join(' '),
-            unitCommand: user.unitCommand?.name || 'N/A',
-            joinDate: new Date(user.joinDate).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric'
-            }),
-            status: user.status === 'ACTIVE' ? 'Active' : user.status === 'INACTIVE' ? 'Inactive' : 'Suspended'
-          }));
-          setMembers(transformedMembers);
-        }
+        await refreshMembers();
       } else {
         showToast('Failed to upgrade member', 'error');
       }
@@ -630,6 +826,16 @@ export default function AdminDashboard() {
                 }`}
               >
                 <i className='bx bx-check-circle mr-2'></i>Attendance
+              </button>
+              <button
+                onClick={() => setActiveTab("events")}
+                className={`px-6 py-4 font-semibold transition-all ${
+                  activeTab === "events"
+                    ? "text-blue-600 border-b-2 border-blue-600"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
+              >
+                <i className='bx bx-calendar-event mr-2'></i>Events
               </button>
             </div>
 
@@ -938,9 +1144,22 @@ export default function AdminDashboard() {
                       <span className="bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg font-semibold">
                         Pending: {stats.pendingFinance}
                       </span>
+                      <button
+                        onClick={() => setShowAddFinanceModal(true)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
+                      >
+                        <i className='bx bx-plus mr-2'></i>Add Record
+                      </button>
                     </div>
                   </div>
                   
+                  {financeRecords.length === 0 ? (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                      <i className='bx bx-money text-6xl text-gray-400 mb-4'></i>
+                      <p className="text-gray-600 text-lg font-semibold mb-2">No finance records found</p>
+                      <p className="text-gray-500 text-sm">Click &quot;Add Record&quot; to create your first finance record</p>
+                    </div>
+                  ) : (
                   <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
                     <table className="w-full">
                       <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
@@ -1030,6 +1249,27 @@ export default function AdminDashboard() {
                                     </button>
                                   </>
                                 )}
+                                <button
+                                  onClick={async () => {
+                                    if (!confirm('Are you sure you want to delete this finance record?')) return;
+                                    try {
+                                      const res = await fetch(`/api/finance?id=${record.id}`, {
+                                        method: 'DELETE'
+                                      });
+                                      if (res.ok) {
+                                        showToast('Finance record deleted', 'success');
+                                        const financeRes = await fetch('/api/finance');
+                                        setFinanceRecords(await financeRes.json());
+                                      }
+                                    } catch (error) {
+                                      showToast('Error deleting record', 'error');
+                                    }
+                                  }}
+                                  className="text-red-600 hover:text-red-800"
+                                  title="Delete Record"
+                                >
+                                  <i className='bx bx-trash text-xl'></i>
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -1037,6 +1277,7 @@ export default function AdminDashboard() {
                       </tbody>
                     </table>
                   </div>
+                  )}
                 </div>
               )}
 
@@ -1045,10 +1286,16 @@ export default function AdminDashboard() {
                 <div>
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold text-blue-900">Donations</h2>
-                    <div className="flex gap-2">
+                    <div className="flex gap-3">
                       <span className="bg-green-100 text-green-800 px-4 py-2 rounded-lg font-semibold">
                         Total: ₦{stats.totalDonations.toLocaleString()}
                       </span>
+                      <Link
+                        href="/donation-form"
+                        className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold"
+                      >
+                        <i className='bx bx-plus mr-2'></i>New Donation
+                      </Link>
                     </div>
                   </div>
                   
@@ -1100,9 +1347,43 @@ export default function AdminDashboard() {
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold text-blue-900">Disciplinary Actions</h2>
                     <div className="flex gap-2">
+                      <button
+                        onClick={() => setShowDisciplinaryModal(true)}
+                        className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center gap-2"
+                      >
+                        <i className='bx bx-plus'></i>Issue Disciplinary Action
+                      </button>
                       <span className="bg-red-100 text-red-800 px-4 py-2 rounded-lg font-semibold">
                         Active: {stats.activeDisciplinary}
                       </span>
+                    </div>
+                  </div>
+
+                  {/* Summary Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-yellow-700">
+                        {disciplinaryActions.filter(a => a.actionType === 'QUERY').length}
+                      </div>
+                      <div className="text-sm text-yellow-600">Queries</div>
+                    </div>
+                    <div className="bg-orange-50 border-2 border-orange-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-orange-700">
+                        {disciplinaryActions.filter(a => a.actionType === 'SUSPENSION').length}
+                      </div>
+                      <div className="text-sm text-orange-600">Suspensions</div>
+                    </div>
+                    <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-red-700">
+                        {disciplinaryActions.filter(a => a.actionType === 'DISMISSAL').length}
+                      </div>
+                      <div className="text-sm text-red-600">Dismissals</div>
+                    </div>
+                    <div className="bg-green-50 border-2 border-green-200 rounded-lg p-4">
+                      <div className="text-2xl font-bold text-green-700">
+                        {disciplinaryActions.filter(a => a.status === 'RESOLVED').length}
+                      </div>
+                      <div className="text-sm text-green-600">Resolved</div>
                     </div>
                   </div>
                   
@@ -1234,12 +1515,26 @@ export default function AdminDashboard() {
                 <div>
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold text-blue-900">Financial Reports</h2>
-                    <Link
-                      href="/financial-report"
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
-                    >
-                      <i className='bx bx-plus mr-2'></i>New Report
-                    </Link>
+                    <div className="flex gap-3">
+                      <Link
+                        href="/area-financial-report"
+                        className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold"
+                      >
+                        <i className='bx bx-map mr-2'></i>By Area
+                      </Link>
+                      <Link
+                        href="/unit-financial-report"
+                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold"
+                      >
+                        <i className='bx bx-buildings mr-2'></i>By Unit
+                      </Link>
+                      <Link
+                        href="/financial-report"
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
+                      >
+                        <i className='bx bx-plus mr-2'></i>New Report
+                      </Link>
+                    </div>
                   </div>
                   
                   <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
@@ -1255,6 +1550,7 @@ export default function AdminDashboard() {
                           <th className="px-4 py-3 text-right">Balance</th>
                           <th className="px-4 py-3 text-right">Debt</th>
                           <th className="px-4 py-3 text-left">Recorded By</th>
+                          <th className="px-4 py-3 text-center">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1276,6 +1572,48 @@ export default function AdminDashboard() {
                             <td className="px-4 py-3 text-right font-semibold text-orange-600">₦{report.balance.toLocaleString()}</td>
                             <td className="px-4 py-3 text-right font-semibold text-red-600">₦{report.debt.toLocaleString()}</td>
                             <td className="px-4 py-3 text-gray-600 text-sm">{report.recordedBy}</td>
+                            <td className="px-4 py-3">
+                              <div className="flex gap-2 justify-center">
+                                <button
+                                  onClick={() => {
+                                    setSelectedFinancialReport(report);
+                                    setFinancialReportEditForm({
+                                      monthlyDues: report.monthlyDues.toString(),
+                                      amountPaid: report.amountPaid.toString(),
+                                      balance: report.balance.toString(),
+                                      debt: report.debt.toString(),
+                                      remarks: report.remarks || ''
+                                    });
+                                    setEditFinancialReportModal(true);
+                                  }}
+                                  className="text-blue-600 hover:text-blue-800"
+                                  title="Edit Report"
+                                >
+                                  <i className='bx bx-edit text-xl'></i>
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    if (!confirm('Are you sure you want to delete this financial report?')) return;
+                                    try {
+                                      const res = await fetch(`/api/financial-reports?id=${report.id}`, {
+                                        method: 'DELETE'
+                                      });
+                                      if (res.ok) {
+                                        showToast('Financial report deleted', 'success');
+                                        const reportsRes = await fetch('/api/financial-reports');
+                                        setFinancialReports(await reportsRes.json());
+                                      }
+                                    } catch (error) {
+                                      showToast('Error deleting report', 'error');
+                                    }
+                                  }}
+                                  className="text-red-600 hover:text-red-800"
+                                  title="Delete Report"
+                                >
+                                  <i className='bx bx-trash text-xl'></i>
+                                </button>
+                              </div>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1345,6 +1683,164 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               )}
+
+              {/* Events Tab */}
+              {activeTab === "events" && (
+                <div>
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Upcoming Events</h2>
+                    <button
+                      onClick={() => {
+                        setEventForm({
+                          title: '',
+                          description: '',
+                          location: '',
+                          eventDate: '',
+                          eventTime: '',
+                          eventType: 'MEETING',
+                          imageUrl: '',
+                          carouselImages: []
+                        });
+                        setNewCarouselImage('');
+                        setShowAddEventModal(true);
+                      }}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
+                    >
+                      <i className='bx bx-plus mr-2'></i>Add Event
+                    </button>
+                  </div>
+                  
+                  {events.length === 0 ? (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                      <i className='bx bx-calendar-x text-6xl text-gray-400 mb-4'></i>
+                      <p className="text-gray-600 text-lg font-semibold mb-2">No events found</p>
+                      <p className="text-gray-500 text-sm">Click &quot;Add Event&quot; to create your first event</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
+                      <table className="w-full">
+                        <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                          <tr>
+                            <th className="px-4 py-3 text-left">Title</th>
+                            <th className="px-4 py-3 text-left">Type</th>
+                            <th className="px-4 py-3 text-left">Date & Time</th>
+                            <th className="px-4 py-3 text-left">Location</th>
+                            <th className="px-4 py-3 text-center">Status</th>
+                            <th className="px-4 py-3 text-center">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {events.map((event) => (
+                            <tr key={event.id} className="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                              <td className="px-4 py-3">
+                                <div>
+                                  <p className="font-semibold text-gray-900">{event.title}</p>
+                                  <p className="text-xs text-gray-600 line-clamp-1">{event.description}</p>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3">
+                                <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                                  event.eventType === 'TRAINING' ? 'bg-blue-100 text-blue-800' :
+                                  event.eventType === 'MEETING' ? 'bg-green-100 text-green-800' :
+                                  event.eventType === 'PARADE' ? 'bg-purple-100 text-purple-800' :
+                                  event.eventType === 'COMMUNITY_SERVICE' ? 'bg-orange-100 text-orange-800' :
+                                  event.eventType === 'CELEBRATION' ? 'bg-pink-100 text-pink-800' :
+                                  event.eventType === 'WORKSHOP' ? 'bg-teal-100 text-teal-800' :
+                                  'bg-gray-100 text-gray-800'
+                                }`}>
+                                  {event.eventType.split('_').map((word: string) => word.charAt(0) + word.slice(1).toLowerCase()).join(' ')}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-gray-700">
+                                <div>
+                                  <p>{new Date(event.eventDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                                  {event.eventTime && <p className="text-sm text-gray-500">{event.eventTime}</p>}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-gray-700">{event.location || 'TBD'}</td>
+                              <td className="px-4 py-3 text-center">
+                                <span className={`px-3 py-1 rounded text-xs font-semibold ${
+                                  event.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                }`}>
+                                  {event.isActive ? 'Active' : 'Inactive'}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex gap-2 justify-center">
+                                  <button
+                                    onClick={() => {
+                                      setSelectedEvent(event);
+                                      setEventForm({
+                                        title: event.title,
+                                        description: event.description,
+                                        location: event.location || '',
+                                        eventDate: event.eventDate.split('T')[0],
+                                        eventTime: event.eventTime || '',
+                                        eventType: event.eventType,
+                                        imageUrl: event.imageUrl || '',
+                                        carouselImages: event.carouselImages || []
+                                      });
+                                      setNewCarouselImage('');
+                                      setShowEditEventModal(true);
+                                    }}
+                                    className="text-blue-600 hover:text-blue-800"
+                                    title="Edit Event"
+                                  >
+                                    <i className='bx bx-edit text-xl'></i>
+                                  </button>
+                                  <button
+                                    onClick={async () => {
+                                      try {
+                                        const res = await fetch('/api/events', {
+                                          method: 'PATCH',
+                                          headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ id: event.id, isActive: !event.isActive })
+                                        });
+                                        if (res.ok) {
+                                          showToast(`Event ${event.isActive ? 'deactivated' : 'activated'} successfully`, 'success');
+                                          const eventsRes = await fetch('/api/events');
+                                          setEvents(await eventsRes.json());
+                                        }
+                                      } catch (error) {
+                                        showToast('Error updating event status', 'error');
+                                      }
+                                    }}
+                                    className={event.isActive ? "text-orange-600 hover:text-orange-800" : "text-green-600 hover:text-green-800"}
+                                    title={event.isActive ? "Deactivate Event" : "Activate Event"}
+                                  >
+                                    <i className={`bx ${event.isActive ? 'bx-hide' : 'bx-show'} text-xl`}></i>
+                                  </button>
+                                  <button
+                                    onClick={async () => {
+                                      if (!confirm('Are you sure you want to delete this event?')) return;
+                                      try {
+                                        const res = await fetch(`/api/events?id=${event.id}`, {
+                                          method: 'DELETE'
+                                        });
+                                        if (res.ok) {
+                                          showToast('Event deleted successfully', 'success');
+                                          const eventsRes = await fetch('/api/events');
+                                          setEvents(await eventsRes.json());
+                                        }
+                                      } catch (error) {
+                                        showToast('Error deleting event', 'error');
+                                      }
+                                    }}
+                                    className="text-red-600 hover:text-red-800"
+                                    title="Delete Event"
+                                  >
+                                    <i className='bx bx-trash text-xl'></i>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1377,7 +1873,7 @@ export default function AdminDashboard() {
       {/* View Member Modal */}
       {viewMemberModal && selectedMember && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
               <div className="flex justify-between items-center">
                 <h2 className="text-2xl font-bold text-white">Member Details</h2>
@@ -1386,36 +1882,140 @@ export default function AdminDashboard() {
                 </button>
               </div>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Full Name</p>
-                  <p className="text-lg text-gray-900">{selectedMember.name}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Email</p>
-                  <p className="text-lg text-gray-900">{selectedMember.email}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Rank</p>
-                  <p className="text-lg text-gray-900">{selectedMember.rank}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Unit Command</p>
-                  <p className="text-lg text-gray-900">{selectedMember.unitCommand}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Join Date</p>
-                  <p className="text-lg text-gray-900">{selectedMember.joinDate}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Status</p>
-                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                    selectedMember.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+            <div className="p-6 space-y-6">
+              {/* Header with Name, Rank, Status */}
+              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="text-2xl font-bold text-blue-900">{selectedMember.name}</h3>
+                    <p className="text-blue-700">{selectedMember.rankDisplay}</p>
+                  </div>
+                  <span className={`px-4 py-2 rounded-lg text-sm font-semibold ${
+                    selectedMember.status === 'ACTIVE' ? 'bg-green-500 text-white' : 
+                    selectedMember.status === 'SUSPENDED' ? 'bg-red-500 text-white' :
+                    selectedMember.status === 'UNDER_QUERY' ? 'bg-yellow-500 text-white' :
+                    selectedMember.status === 'UNDER_PUNISHMENT' ? 'bg-orange-500 text-white' :
+                    selectedMember.status === 'DISMISSED' ? 'bg-purple-500 text-white' :
+                    'bg-gray-500 text-white'
                   }`}>
-                    {selectedMember.status}
+                    {selectedMember.statusDisplay}
                   </span>
                 </div>
+              </div>
+
+              {/* ID Numbers */}
+              <div>
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-id-card mr-2 text-blue-600'></i>ID Numbers
+                </h4>
+                <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">National ID Card Number</p>
+                    <p className="text-gray-900">{selectedMember.nationalIdCardNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">State Form Number</p>
+                    <p className="text-gray-900">{selectedMember.stateFormNumber}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Contact Information */}
+              <div>
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-phone mr-2 text-green-600'></i>Contact Information
+                </h4>
+                <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Email</p>
+                    <p className="text-gray-900">{selectedMember.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Phone Number</p>
+                    <p className="text-gray-900">{selectedMember.phone}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">WhatsApp Number</p>
+                    <p className="text-gray-900">{selectedMember.whatsappNumber}</p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-sm text-gray-600 font-semibold">Home Address</p>
+                    <p className="text-gray-900">{selectedMember.homeAddress}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* MOW Details */}
+              <div>
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-buildings mr-2 text-purple-600'></i>Man O&apos; War Details
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg">
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Area Command</p>
+                    <p className="text-gray-900">{selectedMember.areaCommand}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Unit Command</p>
+                    <p className="text-gray-900">{selectedMember.unitCommand}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Position</p>
+                    <p className="text-gray-900">{selectedMember.position}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Year of Intake</p>
+                    <p className="text-gray-900">{selectedMember.yearOfIntake}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Year of Rank Confirmation</p>
+                    <p className="text-gray-900">{selectedMember.yearOfRankConfirmation}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Join Date</p>
+                    <p className="text-gray-900">{selectedMember.joinDate}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Education & Occupation */}
+              <div>
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-book mr-2 text-orange-600'></i>Education & Occupation
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg">
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Education Qualification</p>
+                    <p className="text-gray-900">{selectedMember.educationQualification}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Occupation</p>
+                    <p className="text-gray-900">{selectedMember.occupation}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 font-semibold">Special Department</p>
+                    <p className="text-gray-900">{selectedMember.specialDepartment !== 'None' ? selectedMember.specialDepartment : '-'}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-4 border-t">
+                <button
+                  onClick={() => {
+                    setViewMemberModal(false);
+                    handleMemberAction(selectedMember.id, 'edit');
+                  }}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all flex items-center justify-center gap-2"
+                >
+                  <i className='bx bx-edit'></i>Edit Member
+                </button>
+                <button
+                  onClick={() => setViewMemberModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Close
+                </button>
               </div>
             </div>
           </div>
@@ -1425,7 +2025,7 @@ export default function AdminDashboard() {
       {/* Edit Member Modal */}
       {editMemberModal && selectedMember && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
               <div className="flex justify-between items-center">
                 <h2 className="text-2xl font-bold text-white">Edit Member</h2>
@@ -1434,53 +2034,304 @@ export default function AdminDashboard() {
                 </button>
               </div>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-6 space-y-6">
+              {/* ID Numbers */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
-                <input
-                  type="text"
-                  value={editForm.fullName}
-                  onChange={(e) => setEditForm({...editForm, fullName: e.target.value})}
-                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
-                />
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-id-card mr-2 text-blue-600'></i>ID Numbers
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">National ID Card Number</label>
+                    <input
+                      type="text"
+                      value={editForm.nationalIdCardNumber}
+                      onChange={(e) => setEditForm({...editForm, nationalIdCardNumber: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Enter national ID"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">State Form Number</label>
+                    <input
+                      type="text"
+                      value={editForm.stateFormNumber}
+                      onChange={(e) => setEditForm({...editForm, stateFormNumber: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Enter state form number"
+                    />
+                  </div>
+                </div>
               </div>
+
+              {/* Personal Information */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
-                <input
-                  type="email"
-                  value={editForm.email}
-                  onChange={(e) => setEditForm({...editForm, email: e.target.value})}
-                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
-                />
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-user mr-2 text-green-600'></i>Personal Information
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Surname</label>
+                    <input
+                      type="text"
+                      value={editForm.surname}
+                      onChange={(e) => setEditForm({...editForm, surname: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Surname"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">First Name</label>
+                    <input
+                      type="text"
+                      value={editForm.firstName}
+                      onChange={(e) => setEditForm({...editForm, firstName: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="First Name"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Last Name (Other Names)</label>
+                    <input
+                      type="text"
+                      value={editForm.lastName}
+                      onChange={(e) => setEditForm({...editForm, lastName: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Other Names"
+                    />
+                  </div>
+                  <div className="col-span-2 md:col-span-3">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+                    <input
+                      type="text"
+                      value={editForm.fullName}
+                      onChange={(e) => setEditForm({...editForm, fullName: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Full Name"
+                    />
+                  </div>
+                </div>
               </div>
+
+              {/* Contact Information */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Rank</label>
-                <select
-                  value={editForm.rank}
-                  onChange={(e) => setEditForm({...editForm, rank: e.target.value})}
-                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
-                >
-                  <option value="CADET">Cadet</option>
-                  <option value="RECRUIT">Recruit</option>
-                  <option value="MEMBER">Member</option>
-                  <option value="OFFICER">Officer</option>
-                  <option value="COMMANDER">Commander</option>
-                  <option value="SENIOR_COMMANDER">Senior Commander</option>
-                </select>
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-phone mr-2 text-purple-600'></i>Contact Information
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+                    <input
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) => setEditForm({...editForm, email: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Email"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                    <input
+                      type="tel"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm({...editForm, phone: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Phone"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">WhatsApp Number</label>
+                    <input
+                      type="tel"
+                      value={editForm.whatsappNumber}
+                      onChange={(e) => setEditForm({...editForm, whatsappNumber: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="WhatsApp"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Emergency Contact</label>
+                    <input
+                      type="tel"
+                      value={editForm.emergencyContact}
+                      onChange={(e) => setEditForm({...editForm, emergencyContact: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Emergency Contact"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Home Address</label>
+                    <textarea
+                      value={editForm.homeAddress}
+                      onChange={(e) => setEditForm({...editForm, homeAddress: e.target.value})}
+                      rows={2}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none resize-none"
+                      placeholder="Home Address"
+                    />
+                  </div>
+                </div>
               </div>
+
+              {/* MOW Details */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                <select
-                  value={editForm.status}
-                  onChange={(e) => setEditForm({...editForm, status: e.target.value})}
-                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
-                >
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
-                  <option value="SUSPENDED">Suspended</option>
-                </select>
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-buildings mr-2 text-orange-600'></i>Man O&apos; War Details
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Area Command</label>
+                    <select
+                      value={editForm.areaCommand}
+                      onChange={(e) => {
+                        setEditForm({...editForm, areaCommand: e.target.value, unitCommand: ''});
+                      }}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    >
+                      <option value="">Select Area Command</option>
+                      {Object.keys(areaCommandsData).map((area) => (
+                        <option key={area} value={area}>{area}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Unit Command</label>
+                    <select
+                      value={editForm.unitCommand || ''}
+                      onChange={(e) => setEditForm({...editForm, unitCommand: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      disabled={!editForm.areaCommand}
+                    >
+                      <option value="">Select Unit Command</option>
+                      {editForm.areaCommand && areaCommandsData[editForm.areaCommand as keyof typeof areaCommandsData]?.map((unit: string) => (
+                        <option key={unit} value={unit}>{unit}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Position</label>
+                    <input
+                      type="text"
+                      value={editForm.position}
+                      onChange={(e) => setEditForm({...editForm, position: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Position"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Year of Intake</label>
+                    <input
+                      type="text"
+                      value={editForm.yearOfIntake}
+                      onChange={(e) => setEditForm({...editForm, yearOfIntake: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Year of Intake"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Year of Rank Confirmation</label>
+                    <input
+                      type="text"
+                      value={editForm.yearOfRankConfirmation}
+                      onChange={(e) => setEditForm({...editForm, yearOfRankConfirmation: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Year"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Rank</label>
+                    <select
+                      value={editForm.rank}
+                      onChange={(e) => setEditForm({...editForm, rank: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    >
+                      <option value="">Select Rank</option>
+                      <option value="PRIVATE">Private</option>
+                      <option value="LANCE_CORPORAL">Lance Corporal</option>
+                      <option value="CORPORAL">Corporal</option>
+                      <option value="SERGEANT">Sergeant</option>
+                      <option value="INSPECTOR">Inspector</option>
+                      <option value="CHIEF_INSPECTOR">Chief Inspector</option>
+                      <option value="ASSISTANT_SUPERINTENDENT_II">Assistant Superintendent II</option>
+                      <option value="ASSISTANT_SUPERINTENDENT_I">Assistant Superintendent I</option>
+                      <option value="DEPUTY_SUPERINTENDENT">Deputy Superintendent</option>
+                      <option value="SUPERINTENDENT">Superintendent</option>
+                      <option value="ASSISTANT_SUPERINTENDENT">Assistant Superintendent</option>
+                      <option value="CHIEF_SUPERINTENDENT">Chief Superintendent</option>
+                      <option value="ASSISTANT_COMMANDER">Assistant Commander</option>
+                      <option value="DEPUTY_COMMANDER">Deputy Commander</option>
+                      <option value="COMMANDER">Commander</option>
+                      <option value="ASSISTANT_NATIONAL_COMMANDER">Assistant National Commander</option>
+                      <option value="DEPUTY_NATIONAL_COMMANDER">Deputy National Commander</option>
+                      <option value="NATIONAL_COMMANDER">National Commander</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+                    <select
+                      value={editForm.status}
+                      onChange={(e) => setEditForm({...editForm, status: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive</option>
+                      <option value="SUSPENDED">Suspended</option>
+                      <option value="UNDER_QUERY">Under Query</option>
+                      <option value="UNDER_PUNISHMENT">Under Punishment</option>
+                      <option value="DISMISSED">Dismissed</option>
+                    </select>
+                  </div>
+                </div>
               </div>
-              <div className="flex gap-3 pt-4">
+
+              {/* Education & Occupation */}
+              <div>
+                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center">
+                  <i className='bx bx-book mr-2 text-teal-600'></i>Education & Occupation
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Education Qualification</label>
+                    <select
+                      value={editForm.educationQualification}
+                      onChange={(e) => setEditForm({...editForm, educationQualification: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    >
+                      <option value="">Select Qualification</option>
+                      <option value="Primary">Primary School</option>
+                      <option value="Secondary">Secondary School / SSCE</option>
+                      <option value="OND">OND / NCE</option>
+                      <option value="HND">HND</option>
+                      <option value="BSc">BSc / BA / B.Ed</option>
+                      <option value="MSc">MSc / MA / M.Ed</option>
+                      <option value="PhD">PhD / Doctorate</option>
+                      <option value="Professional">Professional Certification</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Occupation</label>
+                    <input
+                      type="text"
+                      value={editForm.occupation}
+                      onChange={(e) => setEditForm({...editForm, occupation: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="Occupation"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Special Department</label>
+                    <input
+                      type="text"
+                      value={editForm.specialDepartment}
+                      onChange={(e) => setEditForm({...editForm, specialDepartment: e.target.value})}
+                      className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                      placeholder="E.g. Band, Drill, First Aid"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4 border-t">
                 <button
                   onClick={handleEditMember}
                   className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
@@ -1604,6 +2455,1092 @@ export default function AdminDashboard() {
                     {selectedReport.status}
                   </span>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Financial Report Modal */}
+      {editFinancialReportModal && selectedFinancialReport && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Financial Report</h2>
+                <button onClick={() => setEditFinancialReportModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="bg-blue-50 p-4 rounded-lg mb-4">
+                <p className="text-sm text-gray-700"><strong>Member:</strong> {selectedFinancialReport.memberName}</p>
+                <p className="text-sm text-gray-700"><strong>Serial:</strong> {selectedFinancialReport.serialNumber}</p>
+                <p className="text-sm text-gray-700"><strong>Period:</strong> {selectedFinancialReport.month} {selectedFinancialReport.year}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Monthly Dues (₦)</label>
+                  <input
+                    type="number"
+                    value={financialReportEditForm.monthlyDues}
+                    onChange={(e) => {
+                      setFinancialReportEditForm({...financialReportEditForm, monthlyDues: e.target.value});
+                      const dues = parseFloat(e.target.value) || 0;
+                      const paid = parseFloat(financialReportEditForm.amountPaid) || 0;
+                      setFinancialReportEditForm(prev => ({...prev, balance: (dues - paid).toString()}));
+                    }}
+                    step="0.01"
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Amount Paid (₦)</label>
+                  <input
+                    type="number"
+                    value={financialReportEditForm.amountPaid}
+                    onChange={(e) => {
+                      setFinancialReportEditForm({...financialReportEditForm, amountPaid: e.target.value});
+                      const dues = parseFloat(financialReportEditForm.monthlyDues) || 0;
+                      const paid = parseFloat(e.target.value) || 0;
+                      setFinancialReportEditForm(prev => ({...prev, balance: (dues - paid).toString()}));
+                    }}
+                    step="0.01"
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Balance (₦)</label>
+                  <input
+                    type="number"
+                    value={financialReportEditForm.balance}
+                    disabled
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Debt (₦)</label>
+                  <input
+                    type="number"
+                    value={financialReportEditForm.debt}
+                    onChange={(e) => setFinancialReportEditForm({...financialReportEditForm, debt: e.target.value})}
+                    step="0.01"
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Remarks</label>
+                <textarea
+                  value={financialReportEditForm.remarks}
+                  onChange={(e) => setFinancialReportEditForm({...financialReportEditForm, remarks: e.target.value})}
+                  rows={3}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none resize-none"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={async () => {
+                    try {
+                      const res = await fetch('/api/financial-reports', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          id: selectedFinancialReport.id,
+                          monthlyDues: financialReportEditForm.monthlyDues,
+                          amountPaid: financialReportEditForm.amountPaid,
+                          balance: financialReportEditForm.balance,
+                          debt: financialReportEditForm.debt,
+                          remarks: financialReportEditForm.remarks
+                        })
+                      });
+                      if (res.ok) {
+                        showToast('Financial report updated successfully', 'success');
+                        setEditFinancialReportModal(false);
+                        const reportsRes = await fetch('/api/financial-reports');
+                        setFinancialReports(await reportsRes.json());
+                      }
+                    } catch (error) {
+                      showToast('Error updating financial report', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Save Changes
+                </button>
+                <button
+                  onClick={() => setEditFinancialReportModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Event Modal */}
+      {showAddEventModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Add New Event</h2>
+                <button onClick={() => setShowAddEventModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Event Title *</label>
+                <input
+                  type="text"
+                  value={eventForm.title}
+                  onChange={(e) => setEventForm({...eventForm, title: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter event title"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Description *</label>
+                <textarea
+                  value={eventForm.description}
+                  onChange={(e) => setEventForm({...eventForm, description: e.target.value})}
+                  rows={4}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none resize-none"
+                  placeholder="Enter event description"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Event Type *</label>
+                  <select
+                    value={eventForm.eventType}
+                    onChange={(e) => setEventForm({...eventForm, eventType: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  >
+                    <option value="MEETING">Meeting</option>
+                    <option value="TRAINING">Training</option>
+                    <option value="PARADE">Parade</option>
+                    <option value="COMMUNITY_SERVICE">Community Service</option>
+                    <option value="CELEBRATION">Celebration</option>
+                    <option value="WORKSHOP">Workshop</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+                  <input
+                    type="text"
+                    value={eventForm.location}
+                    onChange={(e) => setEventForm({...eventForm, location: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    placeholder="Enter location"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Event Date *</label>
+                  <input
+                    type="date"
+                    value={eventForm.eventDate}
+                    onChange={(e) => setEventForm({...eventForm, eventDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Event Time</label>
+                  <input
+                    type="time"
+                    value={eventForm.eventTime}
+                    onChange={(e) => setEventForm({...eventForm, eventTime: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Cover Image URL (optional)</label>
+                <input
+                  type="url"
+                  value={eventForm.imageUrl}
+                  onChange={(e) => setEventForm({...eventForm, imageUrl: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="https://example.com/image.jpg"
+                />
+              </div>
+
+              {/* Carousel Images Section */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Carousel Images (optional)</label>
+                
+                {/* File Upload Option */}
+                <div className="mb-3">
+                  <input
+                    type="file"
+                    id="add-event-carousel-upload"
+                    accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const files = e.target.files;
+                      if (!files || files.length === 0) {
+                        console.log('No files selected');
+                        return;
+                      }
+                      
+                      console.log('Files selected:', files.length);
+                      
+                      Array.from(files).forEach((file) => {
+                        console.log('Processing file:', file.name, file.size);
+                        
+                        if (file.size > 5 * 1024 * 1024) {
+                          showToast(`File ${file.name} is too large (max 5MB)`, 'error');
+                          return;
+                        }
+                        
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                          const base64String = event.target?.result as string;
+                          console.log('File read successfully, length:', base64String?.length);
+                          setEventForm(prev => ({
+                            ...prev,
+                            carouselImages: [...prev.carouselImages, base64String]
+                          }));
+                          showToast(`Image "${file.name}" added`, 'success');
+                        };
+                        reader.onerror = (error) => {
+                          console.error('FileReader error:', error);
+                          showToast('Failed to read file', 'error');
+                        };
+                        reader.readAsDataURL(file);
+                      });
+                      
+                      // Reset the input
+                      e.target.value = '';
+                    }}
+                  />
+                  <label 
+                    htmlFor="add-event-carousel-upload"
+                    className="flex items-center justify-center w-full h-24 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all"
+                  >
+                    <div className="text-center pointer-events-none">
+                      <i className='bx bx-cloud-upload text-3xl text-gray-400'></i>
+                      <p className="text-sm text-gray-500">Click to upload images</p>
+                      <p className="text-xs text-gray-400">PNG, JPG, JPEG, GIF up to 5MB</p>
+                    </div>
+                  </label>
+                </div>
+
+                {/* URL Input Option */}
+                <div className="flex gap-2 mb-3">
+                  <input
+                    type="text"
+                    value={newCarouselImage}
+                    onChange={(e) => setNewCarouselImage(e.target.value)}
+                    className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    placeholder="Or paste image URL here"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newCarouselImage.trim()) {
+                        setEventForm({
+                          ...eventForm,
+                          carouselImages: [...eventForm.carouselImages, newCarouselImage.trim()]
+                        });
+                        setNewCarouselImage('');
+                        showToast('Image URL added', 'success');
+                      }
+                    }}
+                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold"
+                  >
+                    <i className='bx bx-plus'></i> Add
+                  </button>
+                </div>
+                
+                {eventForm.carouselImages.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-gray-600 font-medium">{eventForm.carouselImages.length} image(s) added:</p>
+                    <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+                      {eventForm.carouselImages.map((img, index) => (
+                        <div key={index} className="relative group bg-gray-100 rounded-lg p-2 flex items-center gap-2">
+                          <div className="w-12 h-12 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                            <img 
+                              src={img} 
+                              alt={`Carousel ${index + 1}`} 
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = '/image/placeholder.png';
+                              }}
+                            />
+                          </div>
+                          <span className="text-xs text-gray-600 truncate flex-1">
+                            {img.startsWith('data:') ? `Image ${index + 1} (uploaded)` : img}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEventForm({
+                                ...eventForm,
+                                carouselImages: eventForm.carouselImages.filter((_, i) => i !== index)
+                              });
+                            }}
+                            className="text-red-500 hover:text-red-700 p-1"
+                          >
+                            <i className='bx bx-trash'></i>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={async () => {
+                    if (!eventForm.title || !eventForm.description || !eventForm.eventDate || !eventForm.eventType) {
+                      showToast('Please fill in all required fields', 'error');
+                      return;
+                    }
+                    try {
+                      const user = JSON.parse(localStorage.getItem('user') || '{}');
+                      const res = await fetch('/api/events', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          ...eventForm,
+                          createdBy: user.fullName || 'Admin'
+                        })
+                      });
+                      if (res.ok) {
+                        showToast('Event created successfully', 'success');
+                        setShowAddEventModal(false);
+                        const eventsRes = await fetch('/api/events');
+                        setEvents(await eventsRes.json());
+                      } else {
+                        showToast('Failed to create event', 'error');
+                      }
+                    } catch (error) {
+                      showToast('Error creating event', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Create Event
+                </button>
+                <button
+                  onClick={() => setShowAddEventModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Event Modal */}
+      {showEditEventModal && selectedEvent && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Event</h2>
+                <button onClick={() => setShowEditEventModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Event Title *</label>
+                <input
+                  type="text"
+                  value={eventForm.title}
+                  onChange={(e) => setEventForm({...eventForm, title: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter event title"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Description *</label>
+                <textarea
+                  value={eventForm.description}
+                  onChange={(e) => setEventForm({...eventForm, description: e.target.value})}
+                  rows={4}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none resize-none"
+                  placeholder="Enter event description"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Event Type *</label>
+                  <select
+                    value={eventForm.eventType}
+                    onChange={(e) => setEventForm({...eventForm, eventType: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  >
+                    <option value="MEETING">Meeting</option>
+                    <option value="TRAINING">Training</option>
+                    <option value="PARADE">Parade</option>
+                    <option value="COMMUNITY_SERVICE">Community Service</option>
+                    <option value="CELEBRATION">Celebration</option>
+                    <option value="WORKSHOP">Workshop</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+                  <input
+                    type="text"
+                    value={eventForm.location}
+                    onChange={(e) => setEventForm({...eventForm, location: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    placeholder="Enter location"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Event Date *</label>
+                  <input
+                    type="date"
+                    value={eventForm.eventDate}
+                    onChange={(e) => setEventForm({...eventForm, eventDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Event Time</label>
+                  <input
+                    type="time"
+                    value={eventForm.eventTime}
+                    onChange={(e) => setEventForm({...eventForm, eventTime: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Cover Image URL (optional)</label>
+                <input
+                  type="url"
+                  value={eventForm.imageUrl}
+                  onChange={(e) => setEventForm({...eventForm, imageUrl: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="https://example.com/image.jpg"
+                />
+              </div>
+
+              {/* Carousel Images Section */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Carousel Images (optional)</label>
+                
+                {/* File Upload Option */}
+                <div className="mb-3">
+                  <input
+                    id="carousel-file-input-edit"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={async (e) => {
+                      const files = e.target.files;
+                      if (!files) return;
+                      
+                      for (let i = 0; i < files.length; i++) {
+                        const file = files[i];
+                        if (file.size > 5 * 1024 * 1024) {
+                          showToast(`File ${file.name} is too large (max 5MB)`, 'error');
+                          continue;
+                        }
+                        
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          const base64String = reader.result as string;
+                          setEventForm(prev => ({
+                            ...prev,
+                            carouselImages: [...prev.carouselImages, base64String]
+                          }));
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('carousel-file-input-edit')?.click()}
+                    className="flex items-center justify-center w-full h-24 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all"
+                  >
+                    <div className="text-center">
+                      <i className='bx bx-cloud-upload text-3xl text-gray-400'></i>
+                      <p className="text-sm text-gray-500">Click to upload images</p>
+                      <p className="text-xs text-gray-400">PNG, JPG, JPEG up to 5MB</p>
+                    </div>
+                  </button>
+                </div>
+
+                {/* URL Input Option */}
+                <div className="flex gap-2 mb-3">
+                  <input
+                    type="url"
+                    value={newCarouselImage}
+                    onChange={(e) => setNewCarouselImage(e.target.value)}
+                    className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    placeholder="Or paste image URL here"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newCarouselImage.trim()) {
+                        setEventForm({
+                          ...eventForm,
+                          carouselImages: [...eventForm.carouselImages, newCarouselImage.trim()]
+                        });
+                        setNewCarouselImage('');
+                      }
+                    }}
+                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold"
+                  >
+                    <i className='bx bx-plus'></i> Add
+                  </button>
+                </div>
+                
+                {eventForm.carouselImages.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm text-gray-600 font-medium">{eventForm.carouselImages.length} image(s) added:</p>
+                    <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+                      {eventForm.carouselImages.map((img, index) => (
+                        <div key={index} className="relative group bg-gray-100 rounded-lg p-2 flex items-center gap-2">
+                          <div className="w-12 h-12 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                            <img 
+                              src={img} 
+                              alt={`Carousel ${index + 1}`} 
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = '/image/placeholder.png';
+                              }}
+                            />
+                          </div>
+                          <span className="text-xs text-gray-600 truncate flex-1">
+                            {img.startsWith('data:') ? `Image ${index + 1} (uploaded)` : img}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEventForm({
+                                ...eventForm,
+                                carouselImages: eventForm.carouselImages.filter((_, i) => i !== index)
+                              });
+                            }}
+                            className="text-red-500 hover:text-red-700 p-1"
+                          >
+                            <i className='bx bx-trash'></i>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={async () => {
+                    if (!eventForm.title || !eventForm.description || !eventForm.eventDate || !eventForm.eventType) {
+                      showToast('Please fill in all required fields', 'error');
+                      return;
+                    }
+                    try {
+                      const res = await fetch('/api/events', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          id: selectedEvent.id,
+                          ...eventForm
+                        })
+                      });
+                      if (res.ok) {
+                        showToast('Event updated successfully', 'success');
+                        setShowEditEventModal(false);
+                        const eventsRes = await fetch('/api/events');
+                        setEvents(await eventsRes.json());
+                      } else {
+                        showToast('Failed to update event', 'error');
+                      }
+                    } catch (error) {
+                      showToast('Error updating event', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Save Changes
+                </button>
+                <button
+                  onClick={() => setShowEditEventModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Finance Record Modal */}
+      {showAddFinanceModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-green-600 to-green-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Add Finance Record</h2>
+                <button onClick={() => setShowAddFinanceModal(false)} className="text-white hover:bg-green-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Transaction Type *</label>
+                  <select
+                    value={financeForm.type}
+                    onChange={(e) => setFinanceForm({...financeForm, type: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  >
+                    <option value="">Select Type</option>
+                    <option value="INCOME">Income</option>
+                    <option value="EXPENSE">Expense</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Category *</label>
+                  <select
+                    value={financeForm.category}
+                    onChange={(e) => setFinanceForm({...financeForm, category: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  >
+                    <option value="">Select Category</option>
+                    <option value="Membership Dues">Membership Dues</option>
+                    <option value="Training Fee">Training Fee</option>
+                    <option value="Event Fee">Event Fee</option>
+                    <option value="Levy">Levy</option>
+                    <option value="Donation">Donation</option>
+                    <option value="Equipment">Equipment</option>
+                    <option value="Logistics">Logistics</option>
+                    <option value="Administrative">Administrative</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Amount (₦) *</label>
+                  <input
+                    type="number"
+                    value={financeForm.amount}
+                    onChange={(e) => setFinanceForm({...financeForm, amount: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                    placeholder="Enter amount"
+                    min="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Payer/Recipient Name</label>
+                  <input
+                    type="text"
+                    value={financeForm.payerName}
+                    onChange={(e) => setFinanceForm({...financeForm, payerName: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                    placeholder="Name"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+                <textarea
+                  value={financeForm.description}
+                  onChange={(e) => setFinanceForm({...financeForm, description: e.target.value})}
+                  rows={2}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none resize-none"
+                  placeholder="Transaction description"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Area Command</label>
+                  <select
+                    value={financeForm.areaCommand}
+                    onChange={(e) => setFinanceForm({...financeForm, areaCommand: e.target.value, unitCommand: ''})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  >
+                    <option value="">State Level</option>
+                    {Object.keys(areaCommandsData).map((area) => (
+                      <option key={area} value={area}>{area}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Unit Command</label>
+                  <select
+                    value={financeForm.unitCommand}
+                    onChange={(e) => setFinanceForm({...financeForm, unitCommand: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                    disabled={!financeForm.areaCommand}
+                  >
+                    <option value="">Area Level</option>
+                    {financeForm.areaCommand && areaCommandsData[financeForm.areaCommand as keyof typeof areaCommandsData]?.map((unit: string) => (
+                      <option key={unit} value={unit}>{unit}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Payment Method</label>
+                  <select
+                    value={financeForm.paymentMethod}
+                    onChange={(e) => setFinanceForm({...financeForm, paymentMethod: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  >
+                    <option value="">Select Method</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="POS">POS</option>
+                    <option value="Mobile Transfer">Mobile Transfer</option>
+                    <option value="Cheque">Cheque</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Reference Number</label>
+                  <input
+                    type="text"
+                    value={financeForm.referenceNumber}
+                    onChange={(e) => setFinanceForm({...financeForm, referenceNumber: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                    placeholder="Receipt/Transaction reference"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={async () => {
+                    if (!financeForm.type || !financeForm.category || !financeForm.amount) {
+                      showToast('Please fill in all required fields', 'error');
+                      return;
+                    }
+                    try {
+                      const user = JSON.parse(localStorage.getItem('user') || '{}');
+                      const res = await fetch('/api/finance', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          ...financeForm,
+                          amount: parseFloat(financeForm.amount),
+                          recordedBy: user.fullName
+                        })
+                      });
+                      if (res.ok) {
+                        showToast('Finance record created successfully', 'success');
+                        setShowAddFinanceModal(false);
+                        setFinanceForm({
+                          type: '',
+                          category: '',
+                          amount: '',
+                          description: '',
+                          payerName: '',
+                          areaCommand: '',
+                          unitCommand: '',
+                          paymentMethod: '',
+                          referenceNumber: ''
+                        });
+                        const financeRes = await fetch('/api/finance');
+                        setFinanceRecords(await financeRes.json());
+                      } else {
+                        showToast('Failed to create finance record', 'error');
+                      }
+                    } catch (error) {
+                      showToast('Error creating finance record', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Add Record
+                </button>
+                <button
+                  onClick={() => setShowAddFinanceModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Issue Disciplinary Action Modal */}
+      {showDisciplinaryModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-red-600 to-red-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Issue Disciplinary Action</h2>
+                <button onClick={() => setShowDisciplinaryModal(false)} className="text-white hover:bg-red-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              {/* Member Selection */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Select Member *</label>
+                <select
+                  value={disciplinaryForm.userId}
+                  onChange={(e) => setDisciplinaryForm({...disciplinaryForm, userId: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 outline-none"
+                >
+                  <option value="">Search and select member...</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.fullName} - {member.areaCommand || 'No Area'} ({member.rank})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Action Type */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Disciplinary Action Type *</label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {[
+                    { value: 'QUERY', label: 'Query', color: 'yellow', icon: 'bx-question-mark' },
+                    { value: 'WARNING', label: 'Warning', color: 'orange', icon: 'bx-error' },
+                    { value: 'SUSPENSION', label: 'Suspension', color: 'red', icon: 'bx-pause-circle' },
+                    { value: 'DISMISSAL', label: 'Dismissal', color: 'purple', icon: 'bx-x-circle' }
+                  ].map((action) => (
+                    <button
+                      key={action.value}
+                      type="button"
+                      onClick={() => setDisciplinaryForm({...disciplinaryForm, actionType: action.value})}
+                      className={`p-3 rounded-lg border-2 text-center transition-all ${
+                        disciplinaryForm.actionType === action.value
+                          ? `bg-${action.color}-100 border-${action.color}-500 text-${action.color}-800`
+                          : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      <i className={`bx ${action.icon} text-xl block mb-1`}></i>
+                      <span className="text-sm font-semibold">{action.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Offense */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Offense *</label>
+                <select
+                  value={disciplinaryForm.offense}
+                  onChange={(e) => setDisciplinaryForm({...disciplinaryForm, offense: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 outline-none"
+                >
+                  <option value="">Select Offense Type</option>
+                  <option value="Insubordination">Insubordination</option>
+                  <option value="Misconduct">Misconduct</option>
+                  <option value="Absenteeism">Absenteeism</option>
+                  <option value="Negligence of Duty">Negligence of Duty</option>
+                  <option value="Disobedience of Orders">Disobedience of Orders</option>
+                  <option value="Breach of Code of Conduct">Breach of Code of Conduct</option>
+                  <option value="Financial Impropriety">Financial Impropriety</option>
+                  <option value="Violence or Assault">Violence or Assault</option>
+                  <option value="Damage to Property">Damage to Property</option>
+                  <option value="Disrespect to Superiors">Disrespect to Superiors</option>
+                  <option value="Improper Conduct">Improper Conduct</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Detailed Description *</label>
+                <textarea
+                  value={disciplinaryForm.description}
+                  onChange={(e) => setDisciplinaryForm({...disciplinaryForm, description: e.target.value})}
+                  rows={4}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 outline-none resize-none"
+                  placeholder="Provide detailed description of the offense and circumstances..."
+                />
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Start Date *</label>
+                  <input
+                    type="date"
+                    value={disciplinaryForm.startDate}
+                    onChange={(e) => setDisciplinaryForm({...disciplinaryForm, startDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">End Date (for Suspension)</label>
+                  <input
+                    type="date"
+                    value={disciplinaryForm.endDate}
+                    onChange={(e) => setDisciplinaryForm({...disciplinaryForm, endDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 outline-none"
+                    disabled={disciplinaryForm.actionType !== 'SUSPENSION'}
+                  />
+                </div>
+              </div>
+
+              {/* Action Preview */}
+              {disciplinaryForm.actionType && disciplinaryForm.userId && (
+                <div className={`p-4 rounded-lg border-2 ${
+                  disciplinaryForm.actionType === 'QUERY' ? 'bg-yellow-50 border-yellow-200' :
+                  disciplinaryForm.actionType === 'WARNING' ? 'bg-orange-50 border-orange-200' :
+                  disciplinaryForm.actionType === 'SUSPENSION' ? 'bg-red-50 border-red-200' :
+                  'bg-purple-50 border-purple-200'
+                }`}>
+                  <p className="text-sm font-semibold text-gray-800 mb-2">
+                    <i className='bx bx-info-circle mr-2'></i>Action Preview:
+                  </p>
+                  <p className="text-sm text-gray-700">
+                    This will issue a <strong>{disciplinaryForm.actionType}</strong> to the selected member 
+                    and update their status to{' '}
+                    <strong>
+                      {disciplinaryForm.actionType === 'QUERY' ? 'Under Query' :
+                       disciplinaryForm.actionType === 'SUSPENSION' ? 'Suspended' :
+                       disciplinaryForm.actionType === 'DISMISSAL' ? 'Dismissed' : 
+                       'Under Punishment'}
+                    </strong>.
+                    A notification message will be sent to the member.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={async () => {
+                    if (!disciplinaryForm.userId || !disciplinaryForm.actionType || !disciplinaryForm.offense || !disciplinaryForm.description || !disciplinaryForm.startDate) {
+                      showToast('Please fill in all required fields', 'error');
+                      return;
+                    }
+                    try {
+                      const user = JSON.parse(localStorage.getItem('user') || '{}');
+                      const selectedMemberForDiscipline = members.find(m => m.id === disciplinaryForm.userId);
+                      
+                      // Create disciplinary action
+                      const res = await fetch('/api/disciplinary', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          userId: disciplinaryForm.userId,
+                          actionType: disciplinaryForm.actionType,
+                          offense: disciplinaryForm.offense,
+                          description: disciplinaryForm.description,
+                          startDate: disciplinaryForm.startDate,
+                          endDate: disciplinaryForm.endDate || null,
+                          issuedBy: user.fullName
+                        })
+                      });
+                      
+                      if (res.ok) {
+                        // Send message to member
+                        const messageSubject = `Disciplinary Action: ${disciplinaryForm.actionType}`;
+                        const messageContent = `Dear ${selectedMemberForDiscipline?.fullName || 'Member'},\n\n` +
+                          `This is to officially notify you that a ${disciplinaryForm.actionType.toLowerCase()} has been issued against you.\n\n` +
+                          `Offense: ${disciplinaryForm.offense}\n\n` +
+                          `Details: ${disciplinaryForm.description}\n\n` +
+                          `Effective Date: ${new Date(disciplinaryForm.startDate).toLocaleDateString()}\n` +
+                          (disciplinaryForm.endDate ? `End Date: ${new Date(disciplinaryForm.endDate).toLocaleDateString()}\n` : '') +
+                          `\nYour status has been updated to: ${
+                            disciplinaryForm.actionType === 'QUERY' ? 'Under Query' :
+                            disciplinaryForm.actionType === 'SUSPENSION' ? 'Suspended' :
+                            disciplinaryForm.actionType === 'DISMISSAL' ? 'Dismissed' : 
+                            'Under Punishment'
+                          }\n\n` +
+                          `Please contact your unit or area commander for more information.\n\n` +
+                          `Issued by: ${user.fullName}\n` +
+                          `Date: ${new Date().toLocaleDateString()}`;
+                        
+                        await fetch('/api/messages', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            receiverId: disciplinaryForm.userId,
+                            subject: messageSubject,
+                            content: messageContent,
+                            senderId: user.id,
+                            messageType: 'DISCIPLINARY'
+                          })
+                        });
+                        
+                        showToast('Disciplinary action issued and member notified', 'success');
+                        setShowDisciplinaryModal(false);
+                        setDisciplinaryForm({
+                          userId: '',
+                          actionType: '',
+                          offense: '',
+                          description: '',
+                          startDate: '',
+                          endDate: ''
+                        });
+                        
+                        // Refresh data
+                        const disciplinaryRes = await fetch('/api/disciplinary');
+                        setDisciplinaryActions(await disciplinaryRes.json());
+                        await refreshMembers();
+                      } else {
+                        const errorData = await res.json();
+                        showToast(errorData.error || 'Failed to issue disciplinary action', 'error');
+                      }
+                    } catch (error) {
+                      console.error('Error:', error);
+                      showToast('Error issuing disciplinary action', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Issue Disciplinary Action
+                </button>
+                <button
+                  onClick={() => setShowDisciplinaryModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           </div>

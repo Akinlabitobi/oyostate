@@ -142,8 +142,16 @@ export default function FinancialReportForm() {
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  // Predefined area commands - add more as needed
-  const predefinedAreaCommands = ['Ibadan Zone', 'Ogbomoso Zone', 'Oyo Zone', 'Oke-Ogun Zone'];
+  // Complete list of all area commands (33 LGAs in Oyo State)
+  const predefinedAreaCommands = [
+    'AFIJIO', 'AKINYELE', 'ATIBA', 'ATISBO', 'EGBEDA', 'IBADAN NORTH',
+    'IBADAN NORTH EAST', 'IBADAN NORTH WEST', 'IBADAN SOUTH EAST',
+    'IBADAN SOUTH WEST', 'IBARAPA CENTRAL', 'IBARAPA EAST', 'IBARAPA NORTH',
+    'IDO', 'IREPO', 'ISEYIN', 'ITESIWAJU', 'IWAJOWA', 'KAJOLA', 'LAGELU',
+    'OGBOMOSHO NORTH', 'OGBOMOSHO SOUTH', 'OGO-OLUWA', 'OLORUNSOGO',
+    'OLUYOLE', 'ONA-ARA', 'ORELOPE', 'ORI-IRE', 'OYO EAST', 'OYO WEST',
+    'SAKI EAST', 'SAKI WEST', 'SURULERE'
+  ];
   const memberAreaCommands = Array.from(new Set(members.map(m => m.areaCommand).filter(Boolean)));
   const areaCommands = Array.from(new Set([...predefinedAreaCommands, ...memberAreaCommands])).sort();
   

@@ -6,21 +6,79 @@ import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
+// Area Commands and their Unit Commands
+const areaCommandsData: Record<string, string[]> = {
+  "IBADAN METRO 1": ["BODIJA", "AGODI", "SANGO", "MOKOLA"],
+  "IBADAN METRO 2": ["DUGBE", "CHALLENGE", "RING ROAD", "ALESHINLOYE"],
+  "IBADAN METRO 3": ["APATA", "OLOGUNERU", "AKOBO", "OJOO"],
+  "IBADAN METRO 4": ["IYANA CHURCH", "OLUYOLE", "IWO ROAD", "BASHORUN"],
+  "IBADAN METRO 5": ["OKE-ADO", "YEMETU", "BEERE", "MAPO"],
+  "IBADAN NORTH": ["AGBOWO", "UI", "OYO ROAD", "IJOKODO"],
+  "IBADAN SOUTH": ["OLOMI", "FELELE", "ACADEMY", "MOLETE"],
+  "IBADAN EAST": ["IKORODU ROAD", "MONATAN", "LIBERTY", "SANYO"],
+  "IBADAN WEST": ["JERICHO", "UCH", "ELEIYELE", "ELEYELE"],
+  "OYO TOWN": ["OYO NORTH", "OYO SOUTH", "OYO EAST", "OYO WEST"],
+  "OGBOMOSO NORTH": ["OKE-ELERIN", "SABO", "GENERAL", "STADIUM"],
+  "OGBOMOSO SOUTH": ["TAKIE", "ISALE GENERAL", "CARETAKER", "MASIFA"],
+  "ISEYIN": ["ISEYIN CENTRAL", "ISEYIN NORTH", "ISEYIN SOUTH", "ISEYIN WEST"],
+  "SAKI": ["SAKI EAST", "SAKI WEST", "SAKI CENTRAL", "SAKI NORTH"],
+  "OKEHO": ["OKEHO CENTRAL", "OKEHO NORTH", "OKEHO SOUTH", "OKEHO WEST"],
+  "IGBOHO": ["IGBOHO CENTRAL", "IGBOHO NORTH", "IGBOHO SOUTH", "IGBOHO EAST"],
+  "KISI": ["KISI CENTRAL", "KISI NORTH", "KISI SOUTH", "KISI EAST"],
+  "IGBETI": ["IGBETI CENTRAL", "IGBETI NORTH", "IGBETI SOUTH", "IGBETI WEST"],
+  "ERUWA": ["ERUWA CENTRAL", "ERUWA NORTH", "ERUWA SOUTH", "ERUWA EAST"],
+  "LANLATE": ["LANLATE CENTRAL", "LANLATE NORTH", "LANLATE SOUTH", "LANLATE WEST"],
+  "IGBO-ORA": ["IGBO-ORA CENTRAL", "IGBO-ORA NORTH", "IGBO-ORA SOUTH", "IGBO-ORA EAST"],
+  "FIDITI": ["FIDITI CENTRAL", "FIDITI NORTH", "FIDITI SOUTH", "FIDITI WEST"],
+  "LALUPON": ["LALUPON CENTRAL", "LALUPON NORTH", "LALUPON SOUTH", "LALUPON EAST"],
+  "EGBEDA": ["EGBEDA CENTRAL", "EGBEDA NORTH", "EGBEDA SOUTH", "EGBEDA WEST"],
+  "ONA-ARA": ["ONA-ARA CENTRAL", "ONA-ARA NORTH", "ONA-ARA SOUTH", "ONA-ARA EAST"],
+  "AKINYELE": ["AKINYELE CENTRAL", "AKINYELE NORTH", "AKINYELE SOUTH", "AKINYELE WEST"],
+  "IDO": ["IDO CENTRAL", "IDO NORTH", "IDO SOUTH", "IDO EAST"],
+  "IWAJOWA": ["IWAJOWA CENTRAL", "IWAJOWA NORTH", "IWAJOWA SOUTH", "IWAJOWA WEST"],
+  "KAJOLA": ["KAJOLA CENTRAL", "KAJOLA NORTH", "KAJOLA SOUTH", "KAJOLA EAST"],
+  "ATIBA": ["ATIBA CENTRAL", "ATIBA NORTH", "ATIBA SOUTH", "ATIBA WEST"],
+  "OLORUNSOGO": ["OLORUNSOGO CENTRAL", "OLORUNSOGO NORTH", "OLORUNSOGO SOUTH", "OLORUNSOGO EAST"],
+  "IREPO": ["IREPO CENTRAL", "IREPO NORTH", "IREPO SOUTH", "IREPO WEST"],
+  "ORELOPE": ["ORELOPE CENTRAL", "ORELOPE NORTH", "ORELOPE SOUTH", "ORELOPE EAST"],
+  "SURULERE": ["SURULERE CENTRAL", "SURULERE NORTH", "SURULERE SOUTH", "SURULERE WEST"],
+};
+
 export default function Profile() {
-  // Initialize with empty data
+  // Initialize with all signup fields
   const [userData, setUserData] = useState({
+    // Profile Image
+    profileImage: "",
+    // ID Numbers
+    nationalIdCardNumber: "",
+    stateFormNumber: "",
+    // Personal Info
+    surname: "",
+    firstName: "",
+    lastName: "",
     fullName: "",
     email: "",
     phone: "",
-    unitCommand: "",
-    rank: "",
-    membershipId: "",
-    joinDate: "",
-    address: "",
+    whatsappNumber: "",
+    homeAddress: "",
     dateOfBirth: "",
     gender: "",
     emergencyContact: "",
-    profileImage: "",
+    // MOW Details
+    areaCommand: "",
+    unitCommand: "",
+    rank: "",
+    position: "",
+    yearOfRankConfirmation: "",
+    yearOfIntake: "",
+    // Education
+    educationQualification: "",
+    occupation: "",
+    specialDepartment: "",
+    // Membership Info (read-only)
+    membershipId: "",
+    joinDate: "",
+    status: "",
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -30,13 +88,19 @@ export default function Profile() {
   const [activities, setActivities] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [showMembers, setShowMembers] = useState(false);
-  const [userPosition, setUserPosition] = useState<string>('');
-  const [userAreaCommand, setUserAreaCommand] = useState<string>('');
-  const [userUnitCommand, setUserUnitCommand] = useState<string>('');
+  const [unitCommands, setUnitCommands] = useState<string[]>([]);
   const [financeRecords, setFinanceRecords] = useState<any[]>([]);
   const [donations, setDonations] = useState<any[]>([]);
   const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
-  const [userStatus, setUserStatus] = useState<string>('');
+
+  const [toast, setToast] = useState<{message: string, type: 'success' | 'error'} | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
 
   // Load user data from localStorage on mount
   useEffect(() => {
@@ -46,10 +110,6 @@ export default function Profile() {
         const user = JSON.parse(storedUser);
         setUserRole(user.role || '');
         setUserId(user.id || '');
-        setUserPosition(user.position || '');
-        setUserAreaCommand(user.areaCommand || '');
-        setUserUnitCommand(user.unitCommand || '');
-        setUserStatus(user.status || '');
         
         // Format the join date
         const joinDate = user.joinDate ? new Date(user.joinDate).toLocaleDateString('en-US', {
@@ -60,24 +120,51 @@ export default function Profile() {
         
         // Format the rank to be human-readable
         const formatRank = (rank: string) => {
+          if (!rank) return '';
           return rank.split('_').map(word => 
             word.charAt(0) + word.slice(1).toLowerCase()
           ).join(' ');
         };
+
+        // Format date for input
+        const formatDateForInput = (date: string) => {
+          if (!date) return '';
+          const d = new Date(date);
+          return d.toISOString().split('T')[0];
+        };
+
+        const areaCmd = user.areaCommand || '';
+        if (areaCmd && areaCommandsData[areaCmd]) {
+          setUnitCommands(areaCommandsData[areaCmd]);
+        }
         
         setUserData({
+          profileImage: user.profileImage || "",
+          nationalIdCardNumber: user.nationalIdCardNumber || "",
+          stateFormNumber: user.stateFormNumber || "",
+          surname: user.surname || "",
+          firstName: user.firstName || "",
+          lastName: user.lastName || "",
           fullName: user.fullName || "",
           email: user.email || "",
           phone: user.phone || "",
-          unitCommand: user.unitCommand?.name || "",
-          rank: formatRank(user.rank || ""),
-          membershipId: user.membershipId || "",
-          joinDate: joinDate,
-          address: user.address || "",
-          dateOfBirth: user.dateOfBirth || "",
+          whatsappNumber: user.whatsappNumber || "",
+          homeAddress: user.homeAddress || user.address || "",
+          dateOfBirth: formatDateForInput(user.dateOfBirth) || "",
           gender: user.gender || "",
           emergencyContact: user.emergencyContact || "",
-          profileImage: user.profileImage || "",
+          areaCommand: areaCmd,
+          unitCommand: user.unitCommand?.name || user.unitCommand || "",
+          rank: formatRank(user.rank || ""),
+          position: user.position || "",
+          yearOfRankConfirmation: user.yearOfRankConfirmation || "",
+          yearOfIntake: user.yearOfIntake || "",
+          educationQualification: user.educationQualification || "",
+          occupation: user.occupation || "",
+          specialDepartment: user.specialDepartment || "",
+          membershipId: user.membershipId || "",
+          joinDate: joinDate,
+          status: user.status || "",
         });
         
         // Fetch user activities
@@ -151,10 +238,109 @@ export default function Profile() {
     setIsEditing(!isEditing);
   };
 
-  const handleSave = () => {
-    // Save logic here
-    setIsEditing(false);
-    console.log("Profile updated:", userData);
+  const showToast = (message: string, type: 'success' | 'error') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: userData.email,
+          // Profile Image
+          profileImage: userData.profileImage,
+          // ID Numbers
+          nationalIdCardNumber: userData.nationalIdCardNumber,
+          stateFormNumber: userData.stateFormNumber,
+          // Personal Info
+          surname: userData.surname,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          fullName: userData.fullName || `${userData.surname} ${userData.firstName} ${userData.lastName}`.trim(),
+          phone: userData.phone,
+          whatsappNumber: userData.whatsappNumber,
+          homeAddress: userData.homeAddress,
+          address: userData.homeAddress,
+          dateOfBirth: userData.dateOfBirth || null,
+          gender: userData.gender,
+          emergencyContact: userData.emergencyContact,
+          // MOW Details (except rank and status)
+          areaCommand: userData.areaCommand,
+          position: userData.position,
+          yearOfRankConfirmation: userData.yearOfRankConfirmation,
+          yearOfIntake: userData.yearOfIntake,
+          // Education
+          educationQualification: userData.educationQualification,
+          occupation: userData.occupation,
+          specialDepartment: userData.specialDepartment,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update profile');
+      }
+
+      const updatedUser = await response.json();
+      
+      // Update localStorage
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const user = JSON.parse(storedUser);
+        const newUser = { ...user, ...updatedUser };
+        localStorage.setItem('user', JSON.stringify(newUser));
+      }
+      
+      setIsEditing(false);
+      showToast('Profile updated successfully!', 'success');
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      showToast('Failed to update profile. Please try again.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      showToast('New passwords do not match', 'error');
+      return;
+    }
+    
+    if (passwordForm.newPassword.length < 6) {
+      showToast('Password must be at least 6 characters', 'error');
+      return;
+    }
+    
+    setSaving(true);
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: userData.email,
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to change password');
+      }
+
+      setShowPasswordModal(false);
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showToast('Password changed successfully!', 'success');
+    } catch (error: any) {
+      console.error('Error changing password:', error);
+      showToast(error.message || 'Failed to change password', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleLogout = () => {
@@ -165,11 +351,23 @@ export default function Profile() {
     window.location.href = '/login';
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setUserData({
-      ...userData,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    
+    // If area command changes, update unit commands list
+    if (name === 'areaCommand') {
+      setUnitCommands(areaCommandsData[value] || []);
+      setUserData({
+        ...userData,
+        areaCommand: value,
+        unitCommand: '', // Reset unit command when area changes
+      });
+    } else {
+      setUserData({
+        ...userData,
+        [name]: value,
+      });
+    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -192,6 +390,15 @@ export default function Profile() {
 
   return (
     <div className="bg-white min-h-screen">
+      {/* Toast Notification */}
+      {toast && (
+        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${
+          toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'
+        } text-white font-medium`}>
+          {toast.message}
+        </div>
+      )}
+
       {/* Logo Header */}
       <div className="logo">
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
@@ -236,22 +443,25 @@ export default function Profile() {
                 />
               </div>
               <div className="flex-1 text-center md:text-left">
-                <h1 className="text-3xl font-bold mb-2">{userData.fullName}</h1>
-                <p className="text-blue-100 text-lg mb-1">{userData.rank} - {userData.unitCommand} Unit Command</p>
+                <h1 className="text-3xl font-bold mb-2">{userData.fullName || `${userData.surname} ${userData.firstName} ${userData.lastName}`.trim()}</h1>
+                <p className="text-blue-100 text-lg mb-1">{userData.rank} - {userData.unitCommand || userData.areaCommand}</p>
                 <p className="text-blue-200 mb-2">Member ID: {userData.membershipId}</p>
-                {/* Status Badge */}
-                <div>
+                {/* Rank and Status Badges - Non-editable */}
+                <div className="flex gap-2 flex-wrap justify-center md:justify-start">
+                  <span className="px-3 py-1 rounded-lg text-sm font-semibold bg-blue-800 text-white">
+                    {userData.rank || 'No Rank'}
+                  </span>
                   <span className={`px-3 py-1 rounded-lg text-sm font-semibold ${
-                    userStatus === 'ACTIVE' ? 'bg-green-500 text-white' :
-                    userStatus === 'UNDER_QUERY' ? 'bg-yellow-500 text-white' :
-                    userStatus === 'UNDER_PUNISHMENT' ? 'bg-orange-500 text-white' :
-                    userStatus === 'SUSPENDED' ? 'bg-red-500 text-white' :
-                    userStatus === 'DISMISSED' ? 'bg-gray-700 text-white' :
+                    userData.status === 'ACTIVE' ? 'bg-green-500 text-white' :
+                    userData.status === 'UNDER_QUERY' ? 'bg-yellow-500 text-white' :
+                    userData.status === 'UNDER_PUNISHMENT' ? 'bg-orange-500 text-white' :
+                    userData.status === 'SUSPENDED' ? 'bg-red-500 text-white' :
+                    userData.status === 'DISMISSED' ? 'bg-gray-700 text-white' :
                     'bg-gray-500 text-white'
                   }`}>
-                    {userStatus === 'UNDER_QUERY' ? 'UNDER QUERY' :
-                     userStatus === 'UNDER_PUNISHMENT' ? 'UNDER PUNISHMENT' :
-                     userStatus}
+                    {userData.status === 'UNDER_QUERY' ? 'UNDER QUERY' :
+                     userData.status === 'UNDER_PUNISHMENT' ? 'UNDER PUNISHMENT' :
+                     userData.status || 'ACTIVE'}
                   </span>
                 </div>
               </div>
@@ -269,9 +479,18 @@ export default function Profile() {
                 
                 <button
                   onClick={isEditing ? handleSave : handleEdit}
-                  className="bg-white text-blue-600 hover:bg-blue-50 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg"
+                  disabled={saving}
+                  className="bg-white text-blue-600 hover:bg-blue-50 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg disabled:opacity-50"
                 >
-                  {isEditing ? "Save Changes" : "Edit Profile"}
+                  {saving ? 'Saving...' : isEditing ? "Save Changes" : "Edit Profile"}
+                </button>
+                
+                <button
+                  onClick={() => setShowPasswordModal(true)}
+                  className="bg-blue-500 text-white hover:bg-blue-600 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg flex items-center gap-2"
+                >
+                  <i className='bx bx-lock text-xl'></i>
+                  Password
                 </button>
                 
                 <button
@@ -344,9 +563,9 @@ export default function Profile() {
                   </span>
                 </h2>
                 <p className="text-gray-600 mb-4">
-                  {userPosition?.toLowerCase().includes('area commander') 
-                    ? `Members in ${userAreaCommand} Area Command`
-                    : `Members in ${userUnitCommand} Unit Command`}
+                  {userData.position?.toLowerCase().includes('area commander') 
+                    ? `Members in ${userData.areaCommand} Area Command`
+                    : `Members in ${userData.unitCommand} Unit Command`}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
                   {members.map((member) => (
@@ -550,34 +769,101 @@ export default function Profile() {
             {/* Personal Information */}
             <div className="mb-8">
               <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
-                <i className='bx bx-user text-3xl mr-2'></i>
-                Personal Information
+                <i className='bx bx-id-card text-3xl mr-2'></i>
+                ID Numbers
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">National ID Card Number</label>
                   <input
                     type="text"
-                    name="fullName"
-                    value={userData.fullName}
+                    name="nationalIdCardNumber"
+                    value={userData.nationalIdCardNumber}
                     onChange={handleChange}
                     disabled={!isEditing}
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter national ID number"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">State Form Number</label>
+                  <input
+                    type="text"
+                    name="stateFormNumber"
+                    value={userData.stateFormNumber}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter state form number"
+                  />
+                </div>
+              </div>
+            </div>
 
+            {/* Personal Details */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-user text-3xl mr-2'></i>
+                Personal Information
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Surname</label>
+                  <input
+                    type="text"
+                    name="surname"
+                    value={userData.surname}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter surname"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">First Name</label>
+                  <input
+                    type="text"
+                    name="firstName"
+                    value={userData.firstName}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter first name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Last Name (Other Names)</label>
+                  <input
+                    type="text"
+                    name="lastName"
+                    value={userData.lastName}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter other names"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Contact Information */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-phone text-3xl mr-2'></i>
+                Contact Information
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
                   <input
                     type="email"
                     name="email"
                     value={userData.email}
-                    onChange={handleChange}
-                    disabled={!isEditing}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    disabled
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed"
                   />
+                  <p className="text-xs text-gray-500 mt-1">Email cannot be changed - contact admin</p>
                 </div>
-
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
                   <input
@@ -587,9 +873,55 @@ export default function Profile() {
                     onChange={handleChange}
                     disabled={!isEditing}
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter phone number"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">WhatsApp Number</label>
+                  <input
+                    type="tel"
+                    name="whatsappNumber"
+                    value={userData.whatsappNumber}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter WhatsApp number"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Emergency Contact</label>
+                  <input
+                    type="tel"
+                    name="emergencyContact"
+                    value={userData.emergencyContact}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter emergency contact"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Home Address</label>
+                  <textarea
+                    name="homeAddress"
+                    value={userData.homeAddress}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    rows={2}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter home address"
+                  />
+                </div>
+              </div>
+            </div>
 
+            {/* Personal Details */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-calendar text-3xl mr-2'></i>
+                Personal Details
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Date of Birth</label>
                   <input
@@ -601,7 +933,6 @@ export default function Profile() {
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
                   />
                 </div>
-
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Gender</label>
                   <select
@@ -611,32 +942,154 @@ export default function Profile() {
                     disabled={!isEditing}
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
                   >
+                    <option value="">Select Gender</option>
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
                   </select>
                 </div>
+              </div>
+            </div>
 
+            {/* MOW Details */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-buildings text-3xl mr-2'></i>
+                Man O&apos; War Details
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Emergency Contact</label>
-                  <input
-                    type="tel"
-                    name="emergencyContact"
-                    value={userData.emergencyContact}
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Area Command</label>
+                  <select
+                    name="areaCommand"
+                    value={userData.areaCommand}
                     onChange={handleChange}
                     disabled={!isEditing}
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
-                  />
+                  >
+                    <option value="">Select Area Command</option>
+                    {Object.keys(areaCommandsData).map(area => (
+                      <option key={area} value={area}>{area}</option>
+                    ))}
+                  </select>
                 </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Unit Command</label>
+                  <select
+                    name="unitCommand"
+                    value={userData.unitCommand}
+                    onChange={handleChange}
+                    disabled={!isEditing || !userData.areaCommand}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  >
+                    <option value="">Select Unit Command</option>
+                    {unitCommands.map(unit => (
+                      <option key={unit} value={unit}>{unit}</option>
+                    ))}
+                  </select>
+                  {!userData.areaCommand && (
+                    <p className="text-xs text-gray-500 mt-1">Select Area Command first</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Rank</label>
                   <input
                     type="text"
-                    name="address"
-                    value={userData.address}
+                    name="rank"
+                    value={userData.rank}
+                    disabled
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-100 cursor-not-allowed"
+                  />
+                  <p className="text-xs text-orange-600 mt-1"><i className='bx bx-lock-alt mr-1'></i>Rank can only be changed by admin</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Position</label>
+                  <input
+                    type="text"
+                    name="position"
+                    value={userData.position}
                     onChange={handleChange}
                     disabled={!isEditing}
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="E.g. Unit Commander, Secretary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Year of Rank Confirmation</label>
+                  <input
+                    type="text"
+                    name="yearOfRankConfirmation"
+                    value={userData.yearOfRankConfirmation}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="E.g. 2020"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Year of Intake</label>
+                  <input
+                    type="text"
+                    name="yearOfIntake"
+                    value={userData.yearOfIntake}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="E.g. 2018"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Education & Occupation */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                <i className='bx bx-book text-3xl mr-2'></i>
+                Education & Occupation
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Educational Qualification</label>
+                  <select
+                    name="educationQualification"
+                    value={userData.educationQualification}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                  >
+                    <option value="">Select Qualification</option>
+                    <option value="Primary">Primary School</option>
+                    <option value="Secondary">Secondary School / SSCE</option>
+                    <option value="OND">OND / NCE</option>
+                    <option value="HND">HND</option>
+                    <option value="BSc">BSc / BA / B.Ed</option>
+                    <option value="MSc">MSc / MA / M.Ed</option>
+                    <option value="PhD">PhD / Doctorate</option>
+                    <option value="Professional">Professional Certification</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Occupation</label>
+                  <input
+                    type="text"
+                    name="occupation"
+                    value={userData.occupation}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="Enter occupation"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Special Department/Skills</label>
+                  <input
+                    type="text"
+                    name="specialDepartment"
+                    value={userData.specialDepartment}
+                    onChange={handleChange}
+                    disabled={!isEditing}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
+                    placeholder="E.g. Band, Drill, First Aid, Fire Fighting"
                   />
                 </div>
               </div>
@@ -645,45 +1098,48 @@ export default function Profile() {
             {/* Membership Information */}
             <div className="mb-8">
               <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
-                <i className='bx bx-id-card text-3xl mr-2'></i>
-                Membership Information
+                <i className='bx bx-badge text-3xl mr-2'></i>
+                Membership Information (Read Only)
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
+                <p className="text-sm text-blue-800">
+                  <i className='bx bx-info-circle mr-1'></i>
+                  These fields are managed by administration and cannot be edited by members.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Unit Command</label>
-                  <select
-                    name="unitCommand"
-                    value={userData.unitCommand}
-                    onChange={handleChange}
-                    disabled={!isEditing}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-50"
-                  >
-                    <option value="Ibadan North">Ibadan North</option>
-                    <option value="Ibadan South">Ibadan South</option>
-                    <option value="Ogbomoso North">Ogbomoso North</option>
-                    <option value="Oyo East">Oyo East</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Rank</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Member ID</label>
                   <input
                     type="text"
-                    name="rank"
-                    value={userData.rank}
+                    value={userData.membershipId}
                     disabled
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-100"
                   />
-                  <p className="text-xs text-gray-500 mt-1">Contact admin to update rank</p>
                 </div>
-
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+                  <input
+                    type="text"
+                    value={userData.status === 'UNDER_QUERY' ? 'Under Query' : 
+                           userData.status === 'UNDER_PUNISHMENT' ? 'Under Punishment' : 
+                           userData.status || 'Active'}
+                    disabled
+                    className={`w-full px-4 py-3 border-2 rounded-lg ${
+                      userData.status === 'ACTIVE' ? 'bg-green-50 border-green-300 text-green-800' :
+                      userData.status === 'SUSPENDED' ? 'bg-red-50 border-red-300 text-red-800' :
+                      'bg-gray-100 border-gray-200'
+                    }`}
+                  />
+                  <p className="text-xs text-orange-600 mt-1"><i className='bx bx-lock-alt mr-1'></i>Status can only be changed by admin</p>
+                </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Join Date</label>
                   <input
                     type="text"
                     value={userData.joinDate}
                     disabled
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-50"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-100"
                   />
                 </div>
               </div>
@@ -740,6 +1196,73 @@ export default function Profile() {
           </div>
         </div>
       </div>
+
+      {/* Change Password Modal */}
+      {showPasswordModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-xl font-bold text-white">Change Password</h2>
+                <button onClick={() => setShowPasswordModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
+                  <i className='bx bx-x text-2xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-gray-600 bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+                <i className='bx bx-info-circle mr-1'></i>
+                Default password for new members is: <strong>manowar2024</strong>
+              </p>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Current Password</label>
+                <input
+                  type="password"
+                  value={passwordForm.currentPassword}
+                  onChange={(e) => setPasswordForm({...passwordForm, currentPassword: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter current password"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">New Password</label>
+                <input
+                  type="password"
+                  value={passwordForm.newPassword}
+                  onChange={(e) => setPasswordForm({...passwordForm, newPassword: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter new password (min 6 characters)"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Confirm New Password</label>
+                <input
+                  type="password"
+                  value={passwordForm.confirmPassword}
+                  onChange={(e) => setPasswordForm({...passwordForm, confirmPassword: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Confirm new password"
+                />
+              </div>
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowPasswordModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleChangePassword}
+                  disabled={saving}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {saving ? 'Changing...' : 'Change Password'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       
       <Footer />
     </div>

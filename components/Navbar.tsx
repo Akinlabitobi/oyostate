@@ -41,6 +41,11 @@ export default function Navbar() {
             </Link>
           </li>
           <li>
+            <Link href="/about" className="nav-link block">
+              About Us
+            </Link>
+          </li>
+          <li>
             <Link href="/past-commanders" className="nav-link block">
               Past State Commanders
             </Link>

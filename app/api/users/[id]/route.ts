@@ -53,30 +53,110 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { fullName, phone, dateOfBirth, gender, address, emergencyContact, rank, status, role } = body;
+    const { 
+      fullName, 
+      surname,
+      firstName,
+      lastName,
+      phone, 
+      whatsappNumber,
+      dateOfBirth, 
+      gender, 
+      address,
+      homeAddress, 
+      emergencyContact, 
+      rank, 
+      status, 
+      role,
+      nationalIdCardNumber,
+      stateFormNumber,
+      areaCommand,
+      unitCommand,
+      position,
+      yearOfRankConfirmation,
+      yearOfIntake,
+      educationQualification,
+      occupation,
+      specialDepartment
+    } = body;
+
+    // Build update data object dynamically
+    const updateData: any = {};
+    
+    if (fullName !== undefined) updateData.fullName = fullName;
+    if (surname !== undefined) updateData.surname = surname;
+    if (firstName !== undefined) updateData.firstName = firstName;
+    if (lastName !== undefined) updateData.lastName = lastName;
+    if (phone !== undefined) updateData.phone = phone;
+    if (whatsappNumber !== undefined) updateData.whatsappNumber = whatsappNumber;
+    if (dateOfBirth !== undefined) updateData.dateOfBirth = dateOfBirth ? new Date(dateOfBirth) : null;
+    if (gender !== undefined) updateData.gender = gender;
+    if (address !== undefined) updateData.address = address;
+    if (homeAddress !== undefined) updateData.homeAddress = homeAddress;
+    if (emergencyContact !== undefined) updateData.emergencyContact = emergencyContact;
+    if (rank !== undefined) updateData.rank = rank;
+    if (status !== undefined) updateData.status = status;
+    if (role !== undefined) updateData.role = role;
+    if (nationalIdCardNumber !== undefined) updateData.nationalIdCardNumber = nationalIdCardNumber;
+    if (stateFormNumber !== undefined) updateData.stateFormNumber = stateFormNumber;
+    if (areaCommand !== undefined) updateData.areaCommand = areaCommand;
+    if (position !== undefined) updateData.position = position;
+    if (yearOfRankConfirmation !== undefined) updateData.yearOfRankConfirmation = yearOfRankConfirmation;
+    if (yearOfIntake !== undefined) updateData.yearOfIntake = yearOfIntake;
+    if (educationQualification !== undefined) updateData.educationQualification = educationQualification;
+    if (occupation !== undefined) updateData.occupation = occupation;
+    if (specialDepartment !== undefined) updateData.specialDepartment = specialDepartment;
+
+    // Handle unit command - find or create by name
+    if (unitCommand !== undefined && unitCommand !== '' && unitCommand !== 'N/A') {
+      let unitCommandRecord = await prisma.unitCommand.findUnique({
+        where: { name: unitCommand }
+      });
+      
+      if (!unitCommandRecord) {
+        // Create the unit command if it doesn't exist
+        unitCommandRecord = await prisma.unitCommand.create({
+          data: { name: unitCommand }
+        });
+      }
+      
+      updateData.unitCommandId = unitCommandRecord.id;
+    } else if (unitCommand === '' || unitCommand === 'N/A') {
+      updateData.unitCommandId = null;
+    }
 
     const user = await prisma.user.update({
       where: { id },
-      data: {
-        fullName,
-        phone,
-        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
-        gender,
-        address,
-        emergencyContact,
-        rank,
-        status,
-        role,
-      },
+      data: updateData,
       select: {
         id: true,
         fullName: true,
+        surname: true,
+        firstName: true,
+        lastName: true,
         email: true,
         phone: true,
+        whatsappNumber: true,
         membershipId: true,
         rank: true,
         role: true,
         status: true,
+        areaCommand: true,
+        position: true,
+        nationalIdCardNumber: true,
+        stateFormNumber: true,
+        yearOfIntake: true,
+        yearOfRankConfirmation: true,
+        educationQualification: true,
+        occupation: true,
+        specialDepartment: true,
+        homeAddress: true,
+        unitCommand: {
+          select: {
+            id: true,
+            name: true,
+          }
+        },
       },
     });
 
