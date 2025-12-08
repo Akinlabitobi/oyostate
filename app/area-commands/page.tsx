@@ -16,9 +16,9 @@ const areaCommandsList = [
 const areaCommanders = [
   {
     name: "AFIJIO AREA COMMAND",
-    commander: "DSM SULAIMON SODIQ O.",
-    image: "/image/Akinyele.jpg",
-    units: ["Orogun", "Ajibode", "Sasa", "Ojoo", "Akingbile", "Moniya", "Otun"],
+    commander: "DSM S.O AKINYEMI",
+    image: "/image/Afijio.jpeg",
+    units: ["AKINMORIN ", "AWE", "FIDITI", "ILORA", "SPED"],
   },
   {
     name: "AKINYELE AREA COMMAND",
@@ -34,8 +34,8 @@ const areaCommanders = [
   },
   {
     name: "ATISBO",
-    commander: "DSM SEGUN ISAAC OGUNGBENRO",
-    image: "/image/atiba.jpg",
+    commander: "DSM ",
+    image: "/image/",
     units: ["ISALE-OYO Unit", "EMMANUEL ALAYANDE UNIVERSIT OF EDUCATION Unit", "SAABO Unit", "F.G.G.C Unit"],
   },
   {
@@ -53,21 +53,27 @@ const areaCommanders = [
   {
     name: "IBADAN NORTH EAST AREA COMMAND",
     commander: "DSM OLAOLUWA.",
-    image: "/image/ibadan north.jpg",
-    units: ["IWOROAD Unit", "OREMEJI Unit", "AGUGU Unit"],
+    image: "/image/ibadan northeast.jpg",
+    units: ["IWOROAD Unit", "OREMEJI Unit", "AGUGU Unit", "OLUBADAN UNIT", "AAUA UNIT"],
   },
   {
     name: "IBADAN NORTH WEST AREA COMMAND",
-    commander: "AC Olapade Ebenezer Anuoluwa",
-    role: "Sole Administrator",
-    image: "/image/ibadan north.jpg",
-    units: ["Eleyele Central Command", "Onireke Command", "Federal Cooperative Command", "Federal Forestry Command", "Hygiene Command"],
+    commander: " DSM Oyetunde Promise Tobi",
+       image: "/image/ibadan northwest.jpeg",
+    units: ["Eleyele Central Command", "Onireke Command", "Federal Cooperative Command", "Federal Forestry Command  (FCF Command)", "Hygiene Command"],
   },
   {
     name: "IBADAN SOUTH EAST AREA COMMAND",
     commander: "DSM TIJANI ABDULAFEEZ OLAREWAJU",
     image: "/image/ibadansoutheast.jpg",
     units: ["AJET COMMAND", "ICA COMMAND", "KUDETI COMMAND", "MOLETE COMMAND", "ODINJO COMMAND", "ONIYERE COMMAND", "OSUNGBADE COMMAND"],
+  },
+
+  {
+    name: "IBARAPA NORTH AREA COMMAND",
+    commander: "DSM ADEDOKUN AANU BABATUNDE ",
+    image: "/image/ibarapa north.jpeg",
+    units: ["Tapa Unit Command ", "Ayete Unit Command", "Igangan Unit Command", "Aakomare Unit Command"],
   },
   {
     name: "IBARAPA CENTRAL AREA COMMAND",
@@ -77,8 +83,8 @@ const areaCommanders = [
   },
   {
     name: "IDO AREA COMMAND",
-    commander: "DSM OMOTOSHO TOPE JOSEPH",
-    image: "/image/ido.jpg",
+    commander: "DSM Oludare David Iyanuoluwa",
+    image: "/image/ido.jpeg",
     units: ["Apata Unit", "Omi-Adio Unit", "Bembo Unit", "Ido Unit", "Apete Unit", "Orisun Unit", "Bako Unit", "Owode Unit", "Idisin Unit"],
   },
   {
@@ -126,9 +132,9 @@ const areaCommanders = [
   },
   {
     name: "ONA ARA AREA COMMAND",
-    commander: "DSMO Ariyibi Kamorudeen",
-    image: "/image/ona-ara.jpg",
-    units: ["Afcas Command", "Bioku Araba Command", "Idiroco Command", "Moga Command", "Ogbere Oloba Command", "Olounsogo Command"],
+    commander: "DSM  Akehinde idowu",
+    image: "/image/ona-ara.jpeg",
+    units: [ "Bioku Araba Command", "Idi -iroco Command", "Moga Command", "Ogbere Oloba Command", "Olounsogo Command"],
   },
   {
     name: "OYO EAST",
@@ -145,8 +151,8 @@ const areaCommanders = [
   {
     name: "SAKI EAST AREA COMMAND",
     commander: "OWOADE SOLOMON ADESOLA",
-    image: "/image/",
-    units: ["16hill - Ogboroo", "Agbonle", "Alamodu", "Oje-owode", "Sepeteri"],
+    image: "/image/sakieast.jpg",
+    units: [ "Alagbonle", "16hill - Ogboroo", "Alamodu", "Oloje", "Sepeteri"],
   },
   {
     name: "SAKI WEST AREA COMMAND",

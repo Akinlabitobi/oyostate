@@ -387,7 +387,7 @@ export default function Home() {
             <div className="card">
               <div className="relative w-full" style={{ height: "350px" }}>
                 <Image
-                  src="/image/chief-of-staff.jpeg"
+                  src="/image/chief-of-staff.jpg"
                   alt="Chief of Staff"
                   fill
                   className="object-contain"
@@ -395,8 +395,8 @@ export default function Home() {
                 />
               </div>
               <div className="card-body">
-                <h5 className="card-titel text-center">DMC ( ENGR) OLASUPO SUNDAY PhD
-</h5><p className="text-center font-semibold text-blue-800">Chief of Staff</p>
+                <h5 className="card-titel text-center">DMC ( ENGR) OLASUPO SUNDAY PhD</h5>
+                <p className="text-center font-semibold text-blue-800">Chief of Staff</p>
                 <p className="text-center text-sm">
               to the state commander
                 </p>
