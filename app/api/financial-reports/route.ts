@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // GET - Fetch financial reports
 export async function GET(request: NextRequest) {
@@ -77,12 +75,15 @@ export async function POST(request: NextRequest) {
     // Validation
     if (!serialNumber || !userId || !memberName || !areaCommand || !unitCommand || 
         monthlyDues === undefined || amountPaid === undefined || 
-        balance === undefined || debt === undefined || !month || !year || !recordedBy) {
+        debt === undefined || !month || !year || !recordedBy) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
       );
     }
+
+    // Calculate balance automatically
+    const calculatedBalance = parseFloat(monthlyDues) - parseFloat(amountPaid);
 
     // Check if serial number already exists
     const existing = await prisma.financialReport.findUnique({
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest) {
         unitCommand,
         monthlyDues: parseFloat(monthlyDues),
         amountPaid: parseFloat(amountPaid),
-        balance: parseFloat(balance),
+        balance: calculatedBalance,
         debt: parseFloat(debt),
         month,
         year: parseInt(year),
@@ -150,9 +151,18 @@ export async function PATCH(request: NextRequest) {
     // Convert numeric fields to proper types
     if (updateData.monthlyDues) updateData.monthlyDues = parseFloat(updateData.monthlyDues);
     if (updateData.amountPaid) updateData.amountPaid = parseFloat(updateData.amountPaid);
-    if (updateData.balance) updateData.balance = parseFloat(updateData.balance);
     if (updateData.debt) updateData.debt = parseFloat(updateData.debt);
     if (updateData.year) updateData.year = parseInt(updateData.year);
+    
+    // Calculate balance automatically if monthlyDues or amountPaid changed
+    if (updateData.monthlyDues !== undefined || updateData.amountPaid !== undefined) {
+      const currentReport = await prisma.financialReport.findUnique({ where: { id } });
+      if (currentReport) {
+        const dues = updateData.monthlyDues !== undefined ? updateData.monthlyDues : currentReport.monthlyDues;
+        const paid = updateData.amountPaid !== undefined ? updateData.amountPaid : currentReport.amountPaid;
+        updateData.balance = dues - paid;
+      }
+    }
 
     const financialReport = await prisma.financialReport.update({
       where: { id },

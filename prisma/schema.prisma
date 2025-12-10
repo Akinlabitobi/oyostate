@@ -60,6 +60,8 @@ model User {
   disciplinaryActions DisciplinaryAction[]
   financialReports FinancialReport[]
   attendanceRecords AttendanceRecord[]
+  commanderAttendance CommanderAttendance[] @relation("CommanderAttendance")
+  commanderFinance CommanderFinance[] @relation("CommanderFinance")
   
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -329,6 +331,7 @@ model AttendanceRecord {
 
 // Enums
 enum Role {
+  SUPER_ADMIN
   ADMIN
   STATE_COMMANDER
   AREA_COMMANDER
@@ -454,6 +457,8 @@ model Event {
   eventDate   DateTime
   eventTime   String?
   eventType   EventType
+  scope       EventScope @default(STATE) // STATE or AREA level event
+  areaCommand String?   // Required if scope is AREA
   imageUrl    String?
   carouselImages String[] // Array of image URLs for carousel
   isActive    Boolean  @default(true)
@@ -465,6 +470,13 @@ model Event {
   
   @@index([eventDate])
   @@index([isActive])
+  @@index([scope])
+}
+
+enum EventScope {
+  STATE
+  AREA
+  UNIT
 }
 
 enum EventType {
@@ -476,3 +488,76 @@ enum EventType {
   WORKSHOP
   OTHER
 }
+
+// Commander Attendance Records
+model CommanderAttendance {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], name: "CommanderAttendance")
+  
+  areaCommand     String?
+  unitCommand     String?
+  position        String?
+  
+  meetingDate     DateTime
+  meetingType     String   // REGULAR, EMERGENCY, TRAINING, PARADE, OTHER
+  location        String
+  notes           String?  @db.Text
+  presentMembers  String[] // Array of member IDs who attended
+  totalPresent    Int      @default(0)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([meetingDate])
+  @@index([areaCommand])
+  @@index([unitCommand])
+}
+
+// Commander Finance Contributions
+model CommanderFinance {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], name: "CommanderFinance")
+  
+  areaCommand        String?
+  unitCommand        String?
+  position           String?
+  
+  contributionDate   DateTime
+  contributionType   String   // WEEKLY, MONTHLY, SPECIAL, DONATION, OTHER
+  amount             Float
+  purpose            String
+  description        String?  @db.Text
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  
+  @@index([userId])
+  @@index([contributionDate])
+  @@index([areaCommand])
+  @@index([unitCommand])
+}
+
+// Content Management for website pages
+model Content {
+  id          String   @id @default(cuid())
+  section     String   // e.g., 'leadership', 'hero', 'footer', 'about'
+  key         String   // unique identifier for the content piece
+  type        String   // 'text', 'image', 'html', 'json'
+  title       String?
+  value       String   @db.Text
+  imageUrl    String?
+  metadata    String?  @db.Text // JSON string for additional data
+  order       Int      @default(0)
+  isActive    Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([section, key])
+  @@index([section])
+  @@index([isActive])
+}
+

@@ -85,12 +85,33 @@ export default function Profile() {
   const [userRole, setUserRole] = useState<string>('');
   const [userId, setUserId] = useState<string>('');
   const [activities, setActivities] = useState<any[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [showMembers, setShowMembers] = useState(false);
   const [unitCommands, setUnitCommands] = useState<string[]>([]);
   const [financeRecords, setFinanceRecords] = useState<any[]>([]);
   const [donations, setDonations] = useState<any[]>([]);
   const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
+
+  // Commander-specific states
+  const [showAttendanceModal, setShowAttendanceModal] = useState(false);
+  const [showFinanceModal, setShowFinanceModal] = useState(false);
+  const [attendanceForm, setAttendanceForm] = useState({
+    meetingDate: new Date().toISOString().split('T')[0],
+    meetingType: 'REGULAR',
+    location: '',
+    notes: '',
+    presentMembers: [] as string[]
+  });
+  const [financeContribution, setFinanceContribution] = useState({
+    contributionDate: new Date().toISOString().split('T')[0],
+    contributionType: 'WEEKLY',
+    amount: '',
+    purpose: '',
+    description: ''
+  });
+  const [commanderAttendanceRecords, setCommanderAttendanceRecords] = useState<any[]>([]);
+  const [commanderFinanceRecords, setCommanderFinanceRecords] = useState<any[]>([]);
 
   const [toast, setToast] = useState<{message: string, type: 'success' | 'error'} | null>(null);
   const [saving, setSaving] = useState(false);
@@ -176,6 +197,16 @@ export default function Profile() {
               }
             })
             .catch(err => console.error('Error fetching activities:', err));
+
+          // Fetch upcoming events for user's area and state
+          fetch(`/api/events?upcoming=true&areaCommand=${user.areaCommand || ''}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.events) {
+                setUpcomingEvents(data.events.slice(0, 6)); // Show 6 upcoming events
+              }
+            })
+            .catch(err => console.error('Error fetching events:', err));
 
           // Check if user is Area Commander or Unit Leader and fetch members
           const isAreaCommander = user.position?.toLowerCase().includes('area commander');
@@ -387,6 +418,108 @@ export default function Profile() {
     }
   };
 
+  const handleMarkAttendance = async () => {
+    if (!attendanceForm.meetingDate || !attendanceForm.location) {
+      showToast('Please fill in meeting date and location', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await fetch('/api/commander-attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          areaCommand: userData.areaCommand,
+          unitCommand: userData.unitCommand,
+          position: userData.position,
+          ...attendanceForm
+        })
+      });
+
+      if (!response.ok) throw new Error('Failed to record attendance');
+
+      showToast('Attendance recorded successfully!', 'success');
+      setShowAttendanceModal(false);
+      setAttendanceForm({
+        meetingDate: new Date().toISOString().split('T')[0],
+        meetingType: 'REGULAR',
+        location: '',
+        notes: '',
+        presentMembers: []
+      });
+
+      // Refresh attendance records
+      const recordsRes = await fetch(`/api/commander-attendance?userId=${userId}`);
+      if (recordsRes.ok) {
+        const records = await recordsRes.json();
+        setCommanderAttendanceRecords(records);
+      }
+    } catch (error) {
+      console.error('Error recording attendance:', error);
+      showToast('Failed to record attendance', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSubmitFinanceContribution = async () => {
+    if (!financeContribution.amount || !financeContribution.purpose) {
+      showToast('Please fill in amount and purpose', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await fetch('/api/commander-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          areaCommand: userData.areaCommand,
+          unitCommand: userData.unitCommand,
+          position: userData.position,
+          ...financeContribution,
+          amount: parseFloat(financeContribution.amount)
+        })
+      });
+
+      if (!response.ok) throw new Error('Failed to record contribution');
+
+      showToast('Finance contribution recorded successfully!', 'success');
+      setShowFinanceModal(false);
+      setFinanceContribution({
+        contributionDate: new Date().toISOString().split('T')[0],
+        contributionType: 'WEEKLY',
+        amount: '',
+        purpose: '',
+        description: ''
+      });
+
+      // Refresh finance records
+      const recordsRes = await fetch(`/api/commander-finance?userId=${userId}`);
+      if (recordsRes.ok) {
+        const records = await recordsRes.json();
+        setCommanderFinanceRecords(records);
+      }
+    } catch (error) {
+      console.error('Error recording contribution:', error);
+      showToast('Failed to record contribution', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleMemberAttendance = (memberId: string) => {
+    setAttendanceForm(prev => ({
+      ...prev,
+      presentMembers: prev.presentMembers.includes(memberId)
+        ? prev.presentMembers.filter(id => id !== memberId)
+        : [...prev.presentMembers, memberId]
+    }));
+  };
+
   return (
     <div className="bg-white min-h-screen">
       {/* Toast Notification */}
@@ -515,11 +648,14 @@ export default function Profile() {
           <div className="bg-white rounded-b-2xl shadow-2xl p-8 border-2 border-blue-100">
             {/* Quick Actions */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-              <Link href="/report" className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
-                <i className='bx bx-file text-4xl mb-2'></i>
-                <h3 className="font-bold text-lg">Submit Report</h3>
-                <p className="text-sm text-green-100">Send activity reports</p>
-              </Link>
+              {/* Show Submit Report only for users with position */}
+              {userData.position && userData.position.trim() !== '' && (
+                <Link href="/report" className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                  <i className='bx bx-file text-4xl mb-2'></i>
+                  <h3 className="font-bold text-lg">Submit Report</h3>
+                  <p className="text-sm text-green-100">Send activity reports</p>
+                </Link>
+              )}
               
               <Link href="/activities" className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
                 <i className='bx bx-calendar text-4xl mb-2'></i>
@@ -536,20 +672,98 @@ export default function Profile() {
               {/* Show attendance and financial report links for Unit Leaders and Area Commanders */}
               {showMembers && (
                 <>
-                  <Link href="/mark-attendance" className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                  <button
+                    onClick={() => setShowAttendanceModal(true)}
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center"
+                  >
                     <i className='bx bx-check-circle text-4xl mb-2'></i>
                     <h3 className="font-bold text-lg">Mark Attendance</h3>
-                    <p className="text-sm text-blue-100">Record member attendance</p>
-                  </Link>
+                    <p className="text-sm text-blue-100">Record meeting attendance</p>
+                  </button>
 
-                  <Link href="/financial-report" className="bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center">
+                  <button
+                    onClick={() => setShowFinanceModal(true)}
+                    className="bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-white p-6 rounded-xl shadow-lg transform hover:-translate-y-1 transition-all text-center"
+                  >
                     <i className='bx bx-receipt text-4xl mb-2'></i>
-                    <h3 className="font-bold text-lg">Financial Report</h3>
-                    <p className="text-sm text-teal-100">Record dues payment</p>
-                  </Link>
+                    <h3 className="font-bold text-lg">Finance Contribution</h3>
+                    <p className="text-sm text-teal-100">Record contributions</p>
+                  </button>
                 </>
               )}
             </div>
+
+            {/* Commander Attendance Records */}
+            {showMembers && commanderAttendanceRecords.length > 0 && (
+              <div className="mb-8 bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border-2 border-blue-200">
+                <h2 className="text-2xl font-bold text-blue-900 mb-4 flex items-center">
+                  <i className='bx bx-calendar-check text-3xl mr-2'></i>
+                  My Attendance Records
+                  <span className="ml-3 bg-blue-600 text-white text-sm px-3 py-1 rounded-full">
+                    {commanderAttendanceRecords.length} Meetings
+                  </span>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {commanderAttendanceRecords.map((record) => (
+                    <div key={record.id} className="bg-white p-4 rounded-lg shadow-md border border-blue-100">
+                      <div className="flex justify-between items-start mb-2">
+                        <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded text-xs font-semibold">
+                          {record.meetingType}
+                        </span>
+                        <span className="text-sm text-gray-600">
+                          {new Date(record.meetingDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-sm text-gray-700 mb-1">
+                        <i className='bx bx-map mr-1'></i> {record.location}
+                      </p>
+                      <p className="text-sm text-gray-600">
+                        <i className='bx bx-group mr-1'></i> {record.presentMembers?.length || 0} Members Present
+                      </p>
+                      {record.notes && (
+                        <p className="text-xs text-gray-500 mt-2 italic">{record.notes}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Commander Finance Records */}
+            {showMembers && commanderFinanceRecords.length > 0 && (
+              <div className="mb-8 bg-gradient-to-r from-teal-50 to-emerald-50 p-6 rounded-xl border-2 border-teal-200">
+                <h2 className="text-2xl font-bold text-teal-900 mb-4 flex items-center">
+                  <i className='bx bx-money text-3xl mr-2'></i>
+                  My Finance Contributions
+                  <span className="ml-3 bg-teal-600 text-white text-sm px-3 py-1 rounded-full">
+                    {commanderFinanceRecords.length} Records
+                  </span>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {commanderFinanceRecords.map((record) => (
+                    <div key={record.id} className="bg-white p-4 rounded-lg shadow-md border border-teal-100">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex gap-2">
+                          <span className="px-3 py-1 bg-teal-100 text-teal-800 rounded text-xs font-semibold">
+                            {record.contributionType}
+                          </span>
+                          <span className="px-3 py-1 bg-green-100 text-green-800 rounded text-xs font-semibold">
+                            ₦{record.amount.toLocaleString()}
+                          </span>
+                        </div>
+                        <span className="text-sm text-gray-600">
+                          {new Date(record.contributionDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-gray-800 mb-1">{record.purpose}</p>
+                      {record.description && (
+                        <p className="text-xs text-gray-500 italic">{record.description}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* My Members Section - For Area Commanders and Unit Leaders */}
             {showMembers && members.length > 0 && (
@@ -1144,45 +1358,116 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Recent Activities */}
-            <div>
-              <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
-                <i className='bx bx-history text-3xl mr-2'></i>
-                Recent Activities
-              </h2>
-              <div className="space-y-4">
-                {activities.length > 0 ? (
-                  activities.map((activity, index) => {
-                    const colors = [
-                      { bg: 'bg-blue-50', border: 'border-blue-600', text: 'text-blue-900' },
-                      { bg: 'bg-green-50', border: 'border-green-600', text: 'text-green-900' },
-                      { bg: 'bg-purple-50', border: 'border-purple-600', text: 'text-purple-900' },
-                      { bg: 'bg-orange-50', border: 'border-orange-600', text: 'text-orange-900' },
-                      { bg: 'bg-pink-50', border: 'border-pink-600', text: 'text-pink-900' },
-                    ];
-                    const color = colors[index % colors.length];
-                    
-                    return (
-                      <div key={activity.id} className={`${color.bg} border-l-4 ${color.border} p-4 rounded-r-lg`}>
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className={`font-semibold ${color.text}`}>{activity.type}</p>
-                            <p className="text-sm text-gray-600">{activity.description}</p>
+            {/* Recent Activities & Upcoming Events */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Recent Activities */}
+              <div>
+                <h2 className="text-2xl font-bold text-blue-900 mb-6 flex items-center">
+                  <i className='bx bx-history text-3xl mr-2'></i>
+                  Recent Activities
+                </h2>
+                <div className="space-y-4">
+                  {activities.length > 0 ? (
+                    activities.map((activity, index) => {
+                      const colors = [
+                        { bg: 'bg-blue-50', border: 'border-blue-600', text: 'text-blue-900' },
+                        { bg: 'bg-green-50', border: 'border-green-600', text: 'text-green-900' },
+                        { bg: 'bg-purple-50', border: 'border-purple-600', text: 'text-purple-900' },
+                        { bg: 'bg-orange-50', border: 'border-orange-600', text: 'text-orange-900' },
+                        { bg: 'bg-pink-50', border: 'border-pink-600', text: 'text-pink-900' },
+                      ];
+                      const color = colors[index % colors.length];
+                      
+                      return (
+                        <div key={activity.id} className={`${color.bg} border-l-4 ${color.border} p-4 rounded-r-lg`}>
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className={`font-semibold ${color.text}`}>{activity.type}</p>
+                              <p className="text-sm text-gray-600">{activity.description}</p>
+                            </div>
+                            <span className="text-xs text-gray-500">
+                              {new Date(activity.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </span>
                           </div>
-                          <span className="text-xs text-gray-500">
-                            {new Date(activity.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </span>
                         </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="bg-gray-50 border-2 border-dashed border-gray-300 p-8 rounded-lg text-center">
-                    <i className='bx bx-info-circle text-5xl text-gray-400 mb-3'></i>
-                    <p className="text-gray-600">No recent activities to display</p>
-                    <p className="text-sm text-gray-500 mt-2">Your activities will appear here as you interact with the system</p>
-                  </div>
-                )}
+                      );
+                    })
+                  ) : (
+                    <div className="bg-gray-50 border-2 border-dashed border-gray-300 p-8 rounded-lg text-center">
+                      <i className='bx bx-info-circle text-5xl text-gray-400 mb-3'></i>
+                      <p className="text-gray-600">No recent activities to display</p>
+                      <p className="text-sm text-gray-500 mt-2">Your activities will appear here as you interact with the system</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Upcoming Events */}
+              <div>
+                <h2 className="text-2xl font-bold text-purple-900 mb-6 flex items-center">
+                  <i className='bx bx-calendar-event text-3xl mr-2'></i>
+                  Upcoming Events
+                </h2>
+                <div className="space-y-4">
+                  {upcomingEvents.length > 0 ? (
+                    upcomingEvents.map((event) => {
+                      const eventDate = new Date(event.eventDate);
+                      const isToday = eventDate.toDateString() === new Date().toDateString();
+                      const isPast = eventDate < new Date();
+                      
+                      return (
+                        <div key={event.id} className={`border-l-4 p-4 rounded-r-lg shadow-sm hover:shadow-md transition-shadow ${
+                          isToday ? 'bg-green-50 border-green-600' : 
+                          isPast ? 'bg-gray-50 border-gray-400' : 
+                          'bg-purple-50 border-purple-600'
+                        }`}>
+                          <div className="flex justify-between items-start mb-2">
+                            <h3 className="font-bold text-gray-800">{event.title}</h3>
+                            {isToday && (
+                              <span className="bg-green-600 text-white text-xs px-2 py-1 rounded-full font-semibold">
+                                Today
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-600 mb-2">{event.description}</p>
+                          <div className="flex flex-col gap-1 text-xs text-gray-600">
+                            <div className="flex items-center gap-1">
+                              <i className='bx bx-calendar'></i>
+                              <span>{eventDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                            </div>
+                            {event.eventTime && (
+                              <div className="flex items-center gap-1">
+                                <i className='bx bx-time'></i>
+                                <span>{event.eventTime}</span>
+                              </div>
+                            )}
+                            {event.location && (
+                              <div className="flex items-center gap-1">
+                                <i className='bx bx-map'></i>
+                                <span>{event.location}</span>
+                              </div>
+                            )}
+                            <div className="flex items-center gap-1 mt-1">
+                              <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                                event.scope === 'STATE' ? 'bg-blue-100 text-blue-800' :
+                                event.scope === 'AREA' ? 'bg-green-100 text-green-800' :
+                                'bg-purple-100 text-purple-800'
+                              }`}>
+                                {event.scope} Event
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="bg-gray-50 border-2 border-dashed border-gray-300 p-8 rounded-lg text-center">
+                      <i className='bx bx-calendar-x text-5xl text-gray-400 mb-3'></i>
+                      <p className="text-gray-600">No upcoming events</p>
+                      <p className="text-sm text-gray-500 mt-2">Check back later for area and state events</p>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -1256,6 +1541,225 @@ export default function Profile() {
                   className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
                 >
                   {saving ? 'Changing...' : 'Change Password'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mark Attendance Modal */}
+      {showAttendanceModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Mark Meeting Attendance</h2>
+                <button 
+                  onClick={() => setShowAttendanceModal(false)} 
+                  className="text-white hover:bg-blue-800 p-2 rounded"
+                >
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Meeting Date</label>
+                  <input
+                    type="date"
+                    value={attendanceForm.meetingDate}
+                    onChange={(e) => setAttendanceForm({...attendanceForm, meetingDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Meeting Type</label>
+                  <select
+                    value={attendanceForm.meetingType}
+                    onChange={(e) => setAttendanceForm({...attendanceForm, meetingType: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  >
+                    <option value="REGULAR">Regular Meeting</option>
+                    <option value="EMERGENCY">Emergency Meeting</option>
+                    <option value="TRAINING">Training Session</option>
+                    <option value="PARADE">Parade</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+                <input
+                  type="text"
+                  value={attendanceForm.location}
+                  onChange={(e) => setAttendanceForm({...attendanceForm, location: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Meeting venue..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Notes (Optional)</label>
+                <textarea
+                  value={attendanceForm.notes}
+                  onChange={(e) => setAttendanceForm({...attendanceForm, notes: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  rows={3}
+                  placeholder="Additional notes about the meeting..."
+                />
+              </div>
+
+              {members.length > 0 && (
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Members Present ({attendanceForm.presentMembers.length} selected)
+                  </label>
+                  <div className="max-h-60 overflow-y-auto border-2 border-gray-200 rounded-lg p-4 space-y-2">
+                    {members.map((member) => (
+                      <label key={member.id} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={attendanceForm.presentMembers.includes(member.id)}
+                          onChange={() => toggleMemberAttendance(member.id)}
+                          className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                        />
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-800">{member.fullName}</p>
+                          <p className="text-xs text-gray-600">{member.rank} - {member.unitCommand}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowAttendanceModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleMarkAttendance}
+                  disabled={saving}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {saving ? 'Recording...' : 'Record Attendance'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Finance Contribution Modal */}
+      {showFinanceModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-teal-600 to-teal-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Record Finance Contribution</h2>
+                <button 
+                  onClick={() => setShowFinanceModal(false)} 
+                  className="text-white hover:bg-teal-800 p-2 rounded"
+                >
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Contribution Date</label>
+                  <input
+                    type="date"
+                    value={financeContribution.contributionDate}
+                    onChange={(e) => setFinanceContribution({...financeContribution, contributionDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Contribution Type</label>
+                  <select
+                    value={financeContribution.contributionType}
+                    onChange={(e) => setFinanceContribution({...financeContribution, contributionType: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-500 outline-none"
+                  >
+                    <option value="WEEKLY">Weekly Contribution</option>
+                    <option value="MONTHLY">Monthly Contribution</option>
+                    <option value="SPECIAL">Special Levy</option>
+                    <option value="DONATION">Donation</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Amount (₦)</label>
+                <input
+                  type="number"
+                  value={financeContribution.amount}
+                  onChange={(e) => setFinanceContribution({...financeContribution, amount: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-500 outline-none"
+                  placeholder="Enter amount..."
+                  min="0"
+                  step="0.01"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Purpose</label>
+                <input
+                  type="text"
+                  value={financeContribution.purpose}
+                  onChange={(e) => setFinanceContribution({...financeContribution, purpose: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-500 outline-none"
+                  placeholder="E.g., Weekly dues, Event levy, Equipment fund..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Description (Optional)</label>
+                <textarea
+                  value={financeContribution.description}
+                  onChange={(e) => setFinanceContribution({...financeContribution, description: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-500 outline-none"
+                  rows={3}
+                  placeholder="Additional details..."
+                />
+              </div>
+
+              <div className="bg-teal-50 border-2 border-teal-200 rounded-lg p-4">
+                <p className="text-sm text-teal-800 font-medium">
+                  <i className='bx bx-info-circle mr-1'></i>
+                  This contribution will be recorded for your {userData.position?.toLowerCase().includes('area') ? 'Area Command' : 'Unit Command'}
+                </p>
+                <p className="text-xs text-teal-700 mt-1">
+                  {userData.areaCommand} {userData.unitCommand && `- ${userData.unitCommand}`}
+                </p>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowFinanceModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSubmitFinanceContribution}
+                  disabled={saving}
+                  className="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {saving ? 'Recording...' : 'Record Contribution'}
                 </button>
               </div>
             </div>

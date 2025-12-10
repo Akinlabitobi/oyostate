@@ -70,6 +70,7 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
+  const [leadershipContent, setLeadershipContent] = useState<any[]>([]);
   
   const slides = [
     "/image/state.jpg",
@@ -91,9 +92,11 @@ export default function Home() {
       try {
         const response = await fetch('/api/events?upcoming=true&limit=6');
         const data = await response.json();
-        // Ensure data is an array before setting
+        // Handle both array and object responses
         if (Array.isArray(data)) {
           setUpcomingEvents(data);
+        } else if (data.events && Array.isArray(data.events)) {
+          setUpcomingEvents(data.events);
         } else {
           setUpcomingEvents([]);
         }
@@ -105,6 +108,22 @@ export default function Home() {
       }
     };
     fetchEvents();
+  }, []);
+
+  // Fetch leadership content
+  useEffect(() => {
+    const fetchLeadership = async () => {
+      try {
+        const response = await fetch('/api/content?section=leadership&activeOnly=true');
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          setLeadershipContent(data.sort((a, b) => a.order - b.order));
+        }
+      } catch (error) {
+        console.error('Error fetching leadership:', error);
+      }
+    };
+    fetchLeadership();
   }, []);
 
   const formatEventDate = (dateString: string) => {
@@ -188,78 +207,116 @@ export default function Home() {
         </h3>
         <p className="text-center text-gray-600 mb-12 text-lg">Meet the dedicated leaders serving Oyo State Command</p>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="py-3">
-            <div className="card">
-              <div className="relative w-full" style={{ height: "350px" }}>
-                <Image
-                  src="/image/yeeken.jpg"
-                  alt="State Commander"
-                  fill
-                  className="object-contain"
-                  style={{ padding: "10px" }}
-                />
-              </div>
-              <div className="card-body">
-                <h5 className="card-titel text-center">STATE COMMANDER</h5>
-                <p className="text-center text-sm">
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Numquam
-                  ipsam vitae facere eius modi iure possimus, soluta ea inventore.
-                  Omnis!
-                </p>
-                <div id="btn2" className="text-center mt-4">
-                  <button>View More</button>
+          {leadershipContent.length > 0 ? (
+            leadershipContent.map((leader) => {
+              const valueParts = leader.value.split('||');
+              const subtitle = valueParts.length > 1 ? valueParts[0] : '';
+              const description = valueParts.length > 1 ? valueParts[1] : valueParts[0];
+              
+              return (
+                <div key={leader.id} className="py-3">
+                  <div className="card">
+                    {leader.imageUrl && (
+                      <div className="relative w-full" style={{ height: "350px" }}>
+                        <Image
+                          src={leader.imageUrl}
+                          alt={leader.title || 'Leader'}
+                          fill
+                          className="object-contain"
+                          style={{ padding: "10px" }}
+                        />
+                      </div>
+                    )}
+                    <div className="card-body">
+                      <h5 className="card-titel text-center">{leader.title}</h5>
+                      {subtitle && (
+                        <p className="text-center font-semibold text-blue-800">{subtitle}</p>
+                      )}
+                      <p className="text-center text-sm mt-2">
+                        {description}
+                      </p>
+                      <div id="btn2" className="text-center mt-4">
+                        <button>View More</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            // Fallback to hardcoded content if no data in database
+            <>
+              <div className="py-3">
+                <div className="card">
+                  <div className="relative w-full" style={{ height: "350px" }}>
+                    <Image
+                      src="/image/yeeken.jpg"
+                      alt="State Commander"
+                      fill
+                      className="object-contain"
+                      style={{ padding: "10px" }}
+                    />
+                  </div>
+                  <div className="card-body">
+                    <h5 className="card-titel text-center">STATE COMMANDER</h5>
+                    <p className="text-center text-sm">
+                      The State Commander is the highest-ranking officer of the Oyo State Command, providing strategic leadership and direction for all operations. He oversees all departments, ensures effective coordination between units, and represents the organization in state-level engagements and initiatives.
+                    </p>
+                    <div id="btn2" className="text-center mt-4">
+                      <button>View More</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-          <div className="py-3">
-            <div className="card">
-              <div className="relative w-full" style={{ height: "350px" }}>
-                <Image
-                  src="/image/akinkunmi.jpg"
-                  alt="DMC Admin"
-                  fill
-                  className="object-contain"
-                  style={{ padding: "10px" }}
-                />
-              </div>
-              <div className="card-body">
-                <h5 className="card-titel text-center">DMC Akinola Akinkunmi Joseph</h5>
-                <p className="text-center font-semibold text-blue-800">DSC ADMIN AND LOGISTICS</p>
-                <p className="text-center text-sm mt-2">
-                  Overseeing administrative operations and logistics management for Oyo State Command, ensuring efficient coordination and resource allocation across all units.
-                </p>
-                <div id="btn2" className="text-center mt-4">
-                  <button>View More</button>
+              <div className="py-3">
+                <div className="card">
+                  <div className="relative w-full" style={{ height: "350px" }}>
+                    <Image
+                      src="/image/akinkunmi.jpg"
+                      alt="DMC Admin"
+                      fill
+                      className="object-contain"
+                      style={{ padding: "10px" }}
+                    />
+                  </div>
+                  <div className="card-body">
+                    <h5 className="card-titel text-center">DMC Akinola Akinkunmi Joseph</h5>
+                    <p className="text-center font-semibold text-blue-800">DSC ADMIN AND LOGISTICS</p>
+                    <p className="text-center text-sm mt-2">
+                      Overseeing administrative operations and logistics management for Oyo State Command, ensuring efficient coordination and resource allocation across all units.
+                    </p>
+                    <div id="btn2" className="text-center mt-4">
+                      <button>View More</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-          <div className="py-3">
-            <div className="card">
-              <div className="relative w-full" style={{ height: "350px" }}>
-                <Image
-                  src="/image/operation.jpg"
-                  alt="Chief of Training"
-                  fill
-                  className="object-contain"
-                  style={{ padding: "10px" }}
-                />
-              </div>
-              <div className="card-body">
-                <h5 className="card-titel text-center">
-                  CHIEF OF TRAINING AND OPERATION
-                </h5>
-                <p className="text-center text-sm">
-                  Leading training programs and operational activities, developing the skills and capabilities of our members through structured programs and field exercises.
-                </p>
-                <div id="btn2" className="text-center mt-4">
-                  <button>View More</button>
+              <div className="py-3">
+                <div className="card">
+                  <div className="relative w-full" style={{ height: "350px" }}>
+                    <Image
+                      src="/image/operation.jpg"
+                      alt="Chief of Training"
+                      fill
+                      className="object-contain"
+                      style={{ padding: "10px" }}
+                    />
+                  </div>
+                  <div className="card-body">
+                    <h5 className="card-titel text-center">
+                      CHIEF OF TRAINING AND OPERATION
+                    </h5>
+                    <p className="text-center text-sm">
+                      Leading training programs and operational activities, developing the skills and capabilities of our members through structured programs and field exercises.
+                    </p>
+                    <div id="btn2" className="text-center mt-4">
+                      <button>View More</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-
+            </>
+          )}
           <div className="py-3">
             <div className="card">
               <div className="relative w-full" style={{ height: "350px" }}>
@@ -346,9 +403,7 @@ export default function Home() {
               <div className="card-body">
                 <h5 className="card-titel text-center">STATE PROVOST</h5>
                 <p className="text-center text-sm">
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Numquam
-                  ipsam vitae facere eius modi iure possimus, soluta ea inventore.
-                  Omnis!
+                  The State Provost oversees the discipline and training of all members, ensuring adherence to the organization&apos;s code of conduct and operational standards. He coordinates training programs and maintains the integrity of the corps.
                 </p>
                 <div id="btn2" className="text-center mt-4">
                   <button>View More</button>
@@ -372,9 +427,7 @@ export default function Home() {
                 <h5 className="card-titel text-center">AMC SULAIMAN WALIU ABIODUN</h5>
                 <p className="text-center font-semibold text-blue-800">AC WELFARE AND MEDICAL SERVICE</p>
                 <p className="text-center text-sm">
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Numquam
-                  ipsam vitae facere eius modi iure possimus, soluta ea inventore.
-                  Omnis!
+                  The Assistant Commandant Welfare and Medical Service is responsible for the health, well-being, and social welfare of all members. He oversees medical services, welfare programs, and ensures members receive necessary support and care.
                 </p>
                 <div id="btn2" className="text-center mt-4">
                   <button>View More</button>
@@ -398,7 +451,7 @@ export default function Home() {
                 <h5 className="card-titel text-center">DMC ( ENGR) OLASUPO SUNDAY PhD</h5>
                 <p className="text-center font-semibold text-blue-800">Chief of Staff</p>
                 <p className="text-center text-sm">
-              to the state commander
+                  The Chief of Staff to the State Commander serves as the principal advisor and coordinator of all administrative and operational activities. He manages the State Commander&apos;s office, ensures seamless communication across all departments, and oversees the implementation of strategic initiatives.
                 </p>
                 <div id="btn2" className="text-center mt-4">
                   <button>View More</button>
@@ -488,8 +541,6 @@ export default function Home() {
         )}
       </div>
       {/* Upcoming Events Section */}
-
-      
 
       <Footer />
     </div>

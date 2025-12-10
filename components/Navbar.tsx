@@ -56,12 +56,7 @@ export default function Navbar() {
             </Link>
           </li>
           <li>
-            <Link href="/attendance" className="nav-link block">
-              Attendance
-            </Link>
-          </li>
-          <li>
-            <Link href="#contact" className="nav-link block">
+            <Link href="/contact" className="nav-link block">
               Contact
             </Link>
           </li>

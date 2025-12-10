@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
 
 // GET - Fetch finance records
 export async function GET(request: NextRequest) {
@@ -52,6 +50,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    console.log('Received finance record body:', body);
+    
     const {
       type,
       category,
@@ -67,28 +67,53 @@ export async function POST(request: NextRequest) {
       receiptNumber
     } = body;
 
-    // Validation
-    if (!type || !category || !amount || !description || !recordedBy) {
+    // Validation - check for empty strings and undefined/null
+    const typeStr = typeof type === 'string' ? type.trim() : '';
+    const categoryStr = typeof category === 'string' ? category.trim() : '';
+    const descriptionStr = typeof description === 'string' ? description.trim() : '';
+    const recordedByStr = typeof recordedBy === 'string' ? recordedBy.trim() : '';
+    
+    if (!typeStr || !categoryStr || amount === undefined || amount === null || !descriptionStr || !recordedByStr) {
+      const missing = [];
+      if (!typeStr) missing.push('type');
+      if (!categoryStr) missing.push('category');
+      if (amount === undefined || amount === null) missing.push('amount');
+      if (!descriptionStr) missing.push('description');
+      if (!recordedByStr) missing.push('recordedBy');
+      
+      console.error('Missing finance fields:', missing, 'Received body:', body);
       return NextResponse.json(
-        { error: 'Missing required fields: type, category, amount, description, recordedBy' },
+        { error: `Missing required fields: ${missing.join(', ')}` },
         { status: 400 }
       );
     }
 
+    // Validate amount is a valid number
+    const parsedAmount = typeof amount === 'number' ? amount : parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      console.error('Invalid amount:', amount, 'parsed:', parsedAmount);
+      return NextResponse.json(
+        { error: 'Amount must be a valid number greater than 0' },
+        { status: 400 }
+      );
+    }
+
+    console.log('Creating finance record with validated data');
+    
     const financeRecord = await prisma.financeRecord.create({
       data: {
-        type,
-        category,
-        amount: parseFloat(amount),
-        description,
+        type: typeStr,
+        category: categoryStr,
+        amount: parsedAmount,
+        description: descriptionStr,
         userId: userId || null,
-        payerName,
-        areaCommand,
-        unitCommand,
-        paymentMethod,
-        referenceNumber,
-        recordedBy,
-        receiptNumber,
+        payerName: payerName || null,
+        areaCommand: areaCommand || null,
+        unitCommand: unitCommand || null,
+        paymentMethod: paymentMethod || null,
+        referenceNumber: referenceNumber || null,
+        recordedBy: recordedByStr,
+        receiptNumber: receiptNumber || null,
         status: 'PENDING'
       },
       include: {
@@ -103,11 +128,13 @@ export async function POST(request: NextRequest) {
       }
     });
 
+    console.log('Finance record created successfully:', financeRecord.id);
     return NextResponse.json(financeRecord, { status: 201 });
   } catch (error: any) {
     console.error('Error creating finance record:', error);
+    console.error('Error details:', error.message, error.stack);
     return NextResponse.json(
-      { error: 'Failed to create finance record' },
+      { error: `Failed to create finance record: ${error.message}` },
       { status: 500 }
     );
   }

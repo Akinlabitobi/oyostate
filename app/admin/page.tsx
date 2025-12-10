@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
@@ -77,6 +78,7 @@ interface Member {
   whatsappNumber: string;
   rank: string;
   rankDisplay: string;
+  role: string;
   unitCommand: string;
   areaCommand: string;
   position: string;
@@ -103,7 +105,27 @@ interface Report {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary" | "financial-reports" | "attendance" | "events">("overview");
+  const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [adminUser, setAdminUser] = useState<any>(null);
+  const [adminRole, setAdminRole] = useState<string>('');
+  const [adminAreaCommand, setAdminAreaCommand] = useState<string>('');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  
+  // Utility function to check if admin can access data from specific area
+  const canAccessArea = (itemAreaCommand: string): boolean => {
+    // SUPER_ADMIN, STATE_EXECUTIVE, and regular ADMIN can access all areas
+    if (['SUPER_ADMIN', 'STATE_EXECUTIVE', 'ADMIN'].includes(adminRole)) {
+      return true;
+    }
+    // AREA_COMMANDER can only access their own area
+    if (adminRole === 'AREA_COMMANDER') {
+      return itemAreaCommand === adminAreaCommand;
+    }
+    return false;
+  };
+  
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary" | "financial-reports" | "attendance" | "events" | "admins">("overview");
   const [searchTerm, setSearchTerm] = useState("");
   const [messageType, setMessageType] = useState<"all" | "specific">("all");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -153,11 +175,21 @@ export default function AdminDashboard() {
   const [financialReportEditForm, setFinancialReportEditForm] = useState({
     monthlyDues: '',
     amountPaid: '',
-    balance: '',
     debt: '',
     remarks: ''
   });
   const [toast, setToast] = useState<{show: boolean, message: string, type: 'success' | 'error'}>({show: false, message: '', type: 'success'});
+  
+  // Loading states for various actions
+  const [actionLoading, setActionLoading] = useState<{[key: string]: boolean}>({});
+  const [sendingMessage, setSendingMessage] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [upgradingRank, setUpgradingRank] = useState(false);
+  const [deletingMember, setDeletingMember] = useState(false);
+  const [editingFinancialReport, setEditingFinancialReport] = useState(false);
+  const [deletingFinancialReport, setDeletingFinancialReport] = useState<{[key: string]: boolean}>({});
+  const [financeActionLoading, setFinanceActionLoading] = useState<{[key: string]: boolean}>({});
+  const [disciplinaryActionLoading, setDisciplinaryActionLoading] = useState<{[key: string]: boolean}>({});
   
   // New state for finance, donations, and disciplinary
   const [financeRecords, setFinanceRecords] = useState<any[]>([]);
@@ -165,6 +197,31 @@ export default function AdminDashboard() {
   const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
   const [financialReports, setFinancialReports] = useState<any[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
+
+  // Admin management state
+  const [admins, setAdmins] = useState<any[]>([]);
+  const [showAddAdminModal, setShowAddAdminModal] = useState(false);
+  const [showConvertMemberModal, setShowConvertMemberModal] = useState(false);
+  const [showEditAdminModal, setShowEditAdminModal] = useState(false);
+  const [selectedAdmin, setSelectedAdmin] = useState<any>(null);
+  const [addAdminForm, setAddAdminForm] = useState({
+    email: '',
+    fullName: '',
+    role: 'ADMIN',
+    tempPassword: ''
+  });
+  const [editAdminForm, setEditAdminForm] = useState({
+    fullName: '',
+    email: '',
+    role: 'ADMIN'
+  });
+  const [savingAdmin, setSavingAdmin] = useState(false);
+  const [availableMembers, setAvailableMembers] = useState<Member[]>([]);
+  const [selectedMemberId, setSelectedMemberId] = useState('');
+  const [convertRole, setConvertRole] = useState('ADMIN');
+  const [convertingMember, setConvertingMember] = useState(false);
+  const [memberSearchTerm, setMemberSearchTerm] = useState('');
+  const [deletingAdminId, setDeletingAdminId] = useState<string | null>(null);
 
   // Events state
   const [events, setEvents] = useState<any[]>([]);
@@ -182,6 +239,25 @@ export default function AdminDashboard() {
     carouselImages: [] as string[]
   });
   const [newCarouselImage, setNewCarouselImage] = useState('');
+
+  // Content Management state
+  const [contentItems, setContentItems] = useState<any[]>([]);
+  const [selectedSection, setSelectedSection] = useState('leadership');
+  const [showAddContentModal, setShowAddContentModal] = useState(false);
+  const [showEditContentModal, setShowEditContentModal] = useState(false);
+  const [selectedContent, setSelectedContent] = useState<any>(null);
+  const [contentForm, setContentForm] = useState({
+    section: 'leadership',
+    key: '',
+    type: 'profile',
+    title: '',
+    value: '',
+    imageUrl: '',
+    metadata: '',
+    order: 0,
+    isActive: true
+  });
+  const [savingContent, setSavingContent] = useState(false);
 
   // Unit commands based on selected area command
   const [unitCommands, setUnitCommands] = useState<string[]>([]);
@@ -211,8 +287,79 @@ export default function AdminDashboard() {
     endDate: ''
   });
 
+  // Edit and delete states for disciplinary and attendance
+  const [showEditDisciplinaryModal, setShowEditDisciplinaryModal] = useState(false);
+  const [selectedDisciplinaryAction, setSelectedDisciplinaryAction] = useState<any>(null);
+  const [editDisciplinaryForm, setEditDisciplinaryForm] = useState({
+    actionType: '',
+    offense: '',
+    description: '',
+    startDate: '',
+    endDate: '',
+    issuedBy: '',
+    approvedBy: '',
+    remarks: ''
+  });
+  const [deletingDisciplinary, setDeletingDisciplinary] = useState<{[key: string]: boolean}>({});
+  
+  const [showEditAttendanceModal, setShowEditAttendanceModal] = useState(false);
+  const [selectedAttendanceRecord, setSelectedAttendanceRecord] = useState<any>(null);
+  const [editAttendanceForm, setEditAttendanceForm] = useState({
+    status: '',
+    meetingType: '',
+    meetingDate: '',
+    remarks: ''
+  });
+  const [deletingAttendance, setDeletingAttendance] = useState<{[key: string]: boolean}>({});
+  
+  // Collapsible attendance state
+  const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set());
+  const [selectedMeetingType, setSelectedMeetingType] = useState<string>('all');
+  
+  // Collapsible disciplinary state
+  const [expandedDisciplinaryTypes, setExpandedDisciplinaryTypes] = useState<Set<string>>(new Set());
+  
+  // Messages state
+  const [messages, setMessages] = useState<any[]>([]);
+  const [showEditMessageModal, setShowEditMessageModal] = useState(false);
+  const [selectedMessage, setSelectedMessage] = useState<any>(null);
+  const [editMessageForm, setEditMessageForm] = useState({
+    title: '',
+    content: '',
+    type: 'GENERAL',
+    priority: 'NORMAL'
+  });
+  const [deletingMessage, setDeletingMessage] = useState<{[key: string]: boolean}>({});
+
+  // Authentication check
+  useEffect(() => {
+    const checkAuth = () => {
+      const token = localStorage.getItem('adminToken');
+      const user = localStorage.getItem('adminUser');
+      
+      if (!token || !user) {
+        router.push('/admin/login');
+        return;
+      }
+
+      try {
+        const adminData = JSON.parse(user);
+        setAdminUser(adminData);
+        setAdminRole(adminData.role);
+        setAdminAreaCommand(adminData.areaCommand || '');
+        setIsAuthenticated(true);
+      } catch (error) {
+        router.push('/admin/login');
+      }
+    };
+
+    checkAuth();
+  }, [router]);
+
   // Fetch real users from API
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     const fetchUsers = async () => {
       try {
         console.log('Fetching users from API...');
@@ -237,6 +384,7 @@ export default function AdminDashboard() {
             rankDisplay: user.rank.split('_').map((word: string) => 
               word.charAt(0) + word.slice(1).toLowerCase()
             ).join(' '),
+            role: user.role || 'MEMBER',
             unitCommand: user.unitCommand?.name || user.unitCommand || 'N/A',
             areaCommand: user.areaCommand || 'N/A',
             position: user.position || 'N/A',
@@ -263,7 +411,13 @@ export default function AdminDashboard() {
           }));
           
           console.log('Transformed members:', transformedMembers);
-          setMembers(transformedMembers);
+          
+          // Filter members based on area command for AREA_COMMANDER
+          const filteredMembers = adminRole === 'AREA_COMMANDER' 
+            ? transformedMembers.filter((m: Member) => m.areaCommand === adminAreaCommand)
+            : transformedMembers;
+          
+          setMembers(filteredMembers);
         } else {
           console.log('No users in response');
         }
@@ -284,16 +438,16 @@ export default function AdminDashboard() {
           const transformedReports = data.reports.map((report: any) => ({
             id: report.id,
             memberName: report.user?.fullName || 'Unknown',
-            type: report.type.split('_').map((word: string) => 
+            type: report.reportType ? report.reportType.split('_').map((word: string) => 
               word.charAt(0) + word.slice(1).toLowerCase()
-            ).join(' '),
+            ).join(' ') : 'Unknown',
             title: report.title,
             date: new Date(report.createdAt).toLocaleDateString('en-US', {
               year: 'numeric',
               month: 'short',
               day: 'numeric'
             }),
-            status: report.status.charAt(0) + report.status.slice(1).toLowerCase()
+            status: report.status ? report.status.charAt(0) + report.status.slice(1).toLowerCase() : 'Pending'
           }));
           
           setReports(transformedReports);
@@ -308,7 +462,11 @@ export default function AdminDashboard() {
         const response = await fetch('/api/finance');
         const data = await response.json();
         if (Array.isArray(data)) {
-          setFinanceRecords(data);
+          // Filter by area command for AREA_COMMANDER
+          const filteredRecords = adminRole === 'AREA_COMMANDER'
+            ? data.filter(record => record.user?.areaCommand === adminAreaCommand)
+            : data;
+          setFinanceRecords(filteredRecords);
         } else {
           console.error('Finance API returned non-array:', data);
           setFinanceRecords([]);
@@ -356,7 +514,11 @@ export default function AdminDashboard() {
         const response = await fetch('/api/financial-reports');
         const data = await response.json();
         if (Array.isArray(data)) {
-          setFinancialReports(data);
+          // Filter by area command for AREA_COMMANDER
+          const filteredReports = adminRole === 'AREA_COMMANDER'
+            ? data.filter(report => report.user?.areaCommand === adminAreaCommand)
+            : data;
+          setFinancialReports(filteredReports);
         } else {
           console.error('Financial Reports API returned non-array:', data);
           setFinancialReports([]);
@@ -372,7 +534,11 @@ export default function AdminDashboard() {
         const response = await fetch('/api/attendance-records');
         const data = await response.json();
         if (Array.isArray(data)) {
-          setAttendanceRecords(data);
+          // Filter by area command for AREA_COMMANDER
+          const filteredRecords = adminRole === 'AREA_COMMANDER'
+            ? data.filter(record => record.user?.areaCommand === adminAreaCommand)
+            : data;
+          setAttendanceRecords(filteredRecords);
         } else {
           console.error('Attendance API returned non-array:', data);
           setAttendanceRecords([]);
@@ -380,6 +546,21 @@ export default function AdminDashboard() {
       } catch (error) {
         console.error('Error fetching attendance records:', error);
         setAttendanceRecords([]);
+      }
+    };
+    
+    const fetchMessages = async () => {
+      try {
+        const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
+        if (user.id) {
+          const response = await fetch(`/api/messages?userId=${user.id}`);
+          const data = await response.json();
+          if (data.messages && Array.isArray(data.messages)) {
+            setMessages(data.messages);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching messages:', error);
       }
     };
 
@@ -398,6 +579,43 @@ export default function AdminDashboard() {
         setEvents([]);
       }
     };
+
+    const fetchContent = async () => {
+      try {
+        const response = await fetch('/api/content');
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          setContentItems(data);
+        } else {
+          console.error('Content API returned non-array:', data);
+          setContentItems([]);
+        }
+      } catch (error) {
+        console.error('Error fetching content:', error);
+        setContentItems([]);
+      }
+    };
+    
+    const fetchAdmins = async () => {
+      try {
+        const token = localStorage.getItem('adminToken');
+        const response = await fetch('/api/admin/users', {
+          headers: {
+            'x-admin-token': token || ''
+          }
+        });
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          setAdmins(data);
+        } else {
+          console.error('Admins API returned non-array:', data);
+          setAdmins([]);
+        }
+      } catch (error) {
+        console.error('Error fetching admins:', error);
+        setAdmins([]);
+      }
+    };
     
     fetchUsers();
     fetchReports();
@@ -406,8 +624,22 @@ export default function AdminDashboard() {
     fetchDisciplinaryActions();
     fetchFinancialReports();
     fetchAttendanceRecords();
+    fetchMessages();
     fetchEvents();
-  }, []);
+    fetchContent();
+    if (adminRole === 'SUPER_ADMIN') {
+      fetchAdmins();
+    }
+    
+    // Fetch available members (non-admins) for conversion
+    if (isAuthenticated && members.length > 0) {
+      const nonAdminMembers = members.filter(m => 
+        m.status !== 'DISMISSED' && 
+        (!m.role || !['ADMIN', 'SUPER_ADMIN'].includes(m.role))
+      );
+      setAvailableMembers(nonAdminMembers);
+    }
+  }, [isAuthenticated, adminRole, members.length]);
 
   const stats = {
     totalMembers: members.length,
@@ -417,6 +649,37 @@ export default function AdminDashboard() {
     totalDonations: donations.reduce((sum, d) => sum + (d?.amount || 0), 0),
     pendingFinance: financeRecords.filter(f => f?.status === "PENDING").length,
     activeDisciplinary: disciplinaryActions.filter(d => d?.status === "ACTIVE").length,
+  };
+
+  // Helper function to group attendance records by date
+  const groupAttendanceByDate = (records: any[]) => {
+    const grouped: Record<string, any[]> = {};
+    records.forEach(record => {
+      const date = new Date(record.meetingDate).toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+      if (!grouped[date]) {
+        grouped[date] = [];
+      }
+      grouped[date].push(record);
+    });
+    return grouped;
+  };
+
+  // Helper function to group disciplinary actions by action type
+  const groupDisciplinaryByType = (records: any[]) => {
+    const grouped: Record<string, any[]> = {};
+    records.forEach(record => {
+      const type = record.actionType;
+      if (!grouped[type]) {
+        grouped[type] = [];
+      }
+      grouped[type].push(record);
+    });
+    return grouped;
   };
 
   const handleSendMessage = async () => {
@@ -430,13 +693,19 @@ export default function AdminDashboard() {
       return;
     }
 
+    setSendingMessage(true);
     try {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const adminUserData = JSON.parse(localStorage.getItem('adminUser') || '{}');
+      if (!adminUserData.id) {
+        showToast('User session expired. Please login again.', 'error');
+        setSendingMessage(false);
+        return;
+      }
       const response = await fetch('/api/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          senderId: user.id,
+          senderId: adminUserData.id,
           title: 'Admin Notification',
           content: messageContent,
           recipients: messageType === 'all' ? ['ALL'] : selectedMembers,
@@ -449,17 +718,107 @@ export default function AdminDashboard() {
         showToast('Message sent successfully', 'success');
         setMessageContent('');
         setSelectedMembers([]);
+        // Refresh messages list
+        const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
+        if (user.id) {
+          const messagesRes = await fetch(`/api/messages?userId=${user.id}`);
+          const messagesData = await messagesRes.json();
+          if (messagesData.messages) {
+            setMessages(messagesData.messages);
+          }
+        }
       } else {
         showToast('Failed to send message', 'error');
       }
     } catch (error) {
       showToast('Error sending message', 'error');
+    } finally {
+      setSendingMessage(false);
     }
   };
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({show: true, message, type});
     setTimeout(() => setToast({show: false, message: '', type: 'success'}), 4000);
+  };
+
+  // Content Management Functions
+  const handleSaveContent = async () => {
+    setSavingContent(true);
+    try {
+      const url = selectedContent ? '/api/content' : '/api/content';
+      const method = selectedContent ? 'PATCH' : 'POST';
+      
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(selectedContent ? 
+          { ...contentForm, id: selectedContent.id } : 
+          contentForm
+        )
+      });
+
+      if (response.ok) {
+        showToast(`Content ${selectedContent ? 'updated' : 'created'} successfully`, 'success');
+        setShowAddContentModal(false);
+        setShowEditContentModal(false);
+        
+        // Refresh content list
+        const contentResponse = await fetch('/api/content');
+        const contentData = await contentResponse.json();
+        if (Array.isArray(contentData)) setContentItems(contentData);
+      } else {
+        const error = await response.json();
+        showToast(error.error || 'Failed to save content', 'error');
+      }
+    } catch (error) {
+      console.error('Error saving content:', error);
+      showToast('Error saving content', 'error');
+    } finally {
+      setSavingContent(false);
+    }
+  };
+
+  const handleDeleteContent = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this content?')) return;
+    
+    try {
+      const response = await fetch(`/api/content?id=${id}`, {
+        method: 'DELETE'
+      });
+
+      if (response.ok) {
+        showToast('Content deleted successfully', 'success');
+        const contentResponse = await fetch('/api/content');
+        const contentData = await contentResponse.json();
+        if (Array.isArray(contentData)) setContentItems(contentData);
+      } else {
+        showToast('Failed to delete content', 'error');
+      }
+    } catch (error) {
+      console.error('Error deleting content:', error);
+      showToast('Error deleting content', 'error');
+    }
+  };
+
+  const handleToggleContentStatus = async (id: string, currentStatus: boolean) => {
+    try {
+      const response = await fetch('/api/content', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, isActive: !currentStatus })
+      });
+
+      if (response.ok) {
+        showToast(`Content ${!currentStatus ? 'activated' : 'deactivated'}`, 'success');
+        const contentResponse = await fetch('/api/content');
+        const contentData = await contentResponse.json();
+        if (Array.isArray(contentData)) setContentItems(contentData);
+      }
+    } catch (error) {
+      console.error('Error toggling content status:', error);
+      showToast('Error updating content status', 'error');
+    }
   };
 
   const handleMemberAction = async (memberId: string, action: string) => {
@@ -556,6 +915,7 @@ export default function AdminDashboard() {
   };
 
   const handleEditMember = async () => {
+    setSavingEdit(true);
     try {
       const response = await fetch(`/api/users/${selectedMember?.id}`, {
         method: 'PUT',
@@ -572,10 +932,13 @@ export default function AdminDashboard() {
       }
     } catch (error) {
       showToast('Error updating member', 'error');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
   const handleUpgradeMember = async (newRank: string) => {
+    setUpgradingRank(true);
     try {
       const response = await fetch(`/api/users/${selectedMember?.id}`, {
         method: 'PUT',
@@ -592,10 +955,13 @@ export default function AdminDashboard() {
       }
     } catch (error) {
       showToast('Error upgrading member', 'error');
+    } finally {
+      setUpgradingRank(false);
     }
   };
 
   const handleDeleteMember = async () => {
+    setDeletingMember(true);
     try {
       const response = await fetch(`/api/users/${selectedMember?.id}`, {
         method: 'DELETE'
@@ -610,6 +976,8 @@ export default function AdminDashboard() {
       }
     } catch (error) {
       showToast('Error deleting member', 'error');
+    } finally {
+      setDeletingMember(false);
     }
   };
 
@@ -621,8 +989,9 @@ export default function AdminDashboard() {
       setSelectedReport(report);
       setViewReportModal(true);
     } else if (action === 'approve' || action === 'reject') {
+      setActionLoading({ ...actionLoading, [reportId]: true });
       try {
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
         const response = await fetch(`/api/reports/${reportId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -660,16 +1029,219 @@ export default function AdminDashboard() {
         }
       } catch (error) {
         showToast(`Error ${action}ing report`, 'error');
+      } finally {
+        setActionLoading({ ...actionLoading, [reportId]: false });
       }
     }
   };
 
   const handleLogout = () => {
     // Clear localStorage
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
     localStorage.removeItem('authToken');
     localStorage.removeItem('user');
-    // Redirect to login
-    window.location.href = '/login';
+    // Redirect to admin login
+    router.push('/admin/login');
+  };
+
+  const handleAddAdmin = async () => {
+    if (!addAdminForm.email || !addAdminForm.fullName || !addAdminForm.tempPassword) {
+      showToast('Please fill in all fields', 'error');
+      return;
+    }
+
+    setSavingAdmin(true);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-admin-token': token || ''
+        },
+        body: JSON.stringify(addAdminForm)
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to add admin');
+      }
+
+      showToast('Admin added successfully', 'success');
+      setShowAddAdminModal(false);
+      setAddAdminForm({
+        email: '',
+        fullName: '',
+        role: 'ADMIN',
+        tempPassword: ''
+      });
+
+      // Refresh admins list
+      const adminsRes = await fetch('/api/admin/users', {
+        headers: { 'x-admin-token': token || '' }
+      });
+      const adminsData = await adminsRes.json();
+      if (Array.isArray(adminsData)) {
+        setAdmins(adminsData);
+      }
+    } catch (error: any) {
+      showToast(error.message || 'Failed to add admin', 'error');
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleDeleteAdmin = async (adminId: string) => {
+    if (!confirm('Are you sure you want to remove admin privileges from this user? They will be demoted to MEMBER role.')) return;
+
+    setDeletingAdminId(adminId);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch(`/api/admin/users?id=${adminId}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-token': token || '' }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to remove admin privileges');
+      }
+
+      showToast('Admin privileges removed. User demoted to MEMBER.', 'success');
+      setAdmins(admins.filter(a => a.id !== adminId));
+    } catch (error: any) {
+      console.error('Remove admin error:', error);
+      showToast(error.message || 'Failed to remove admin privileges', 'error');
+    } finally {
+      setDeletingAdminId(null);
+    }
+  };
+
+  const handleConvertMemberToAdmin = async () => {
+    if (!selectedMemberId) {
+      showToast('Please select a member', 'error');
+      return;
+    }
+
+    setConvertingMember(true);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/users/convert', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-token': token || ''
+        },
+        body: JSON.stringify({
+          userId: selectedMemberId,
+          role: convertRole
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to convert member');
+      }
+
+      showToast('Member converted to admin successfully', 'success');
+      setShowConvertMemberModal(false);
+      setSelectedMemberId('');
+      setConvertRole('ADMIN');
+
+      // Refresh admins list
+      const adminsRes = await fetch('/api/admin/users', {
+        headers: { 'x-admin-token': token || '' }
+      });
+      const adminsData = await adminsRes.json();
+      if (Array.isArray(adminsData)) {
+        setAdmins(adminsData);
+      }
+
+      // Refresh members list
+      fetchUsers();
+    } catch (error: any) {
+      showToast(error.message || 'Failed to convert member', 'error');
+    } finally {
+      setConvertingMember(false);
+    }
+  };
+
+  const handleEditAdmin = (admin: any) => {
+    setSelectedAdmin(admin);
+    setEditAdminForm({
+      fullName: admin.fullName,
+      email: admin.email,
+      role: admin.role
+    });
+    setShowEditAdminModal(true);
+  };
+
+  const handleSaveEditAdmin = async () => {
+    if (!selectedAdmin) return;
+
+    setSavingAdmin(true);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-token': token || ''
+        },
+        body: JSON.stringify({
+          adminId: selectedAdmin.id,
+          ...editAdminForm
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to update admin');
+      }
+
+      showToast('Admin updated successfully', 'success');
+      setShowEditAdminModal(false);
+      setSelectedAdmin(null);
+
+      // Refresh admins list
+      const adminsRes = await fetch('/api/admin/users', {
+        headers: { 'x-admin-token': token || '' }
+      });
+      const adminsData = await adminsRes.json();
+      if (Array.isArray(adminsData)) {
+        setAdmins(adminsData);
+      }
+    } catch (error: any) {
+      showToast(error.message || 'Failed to update admin', 'error');
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleChangeAdminRole = async (adminId: string, newRole: string) => {
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-admin-token': token || ''
+        },
+        body: JSON.stringify({ adminId, newRole })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to update role');
+      }
+
+      showToast('Admin role updated successfully', 'success');
+      setAdmins(admins.map(a => a.id === adminId ? {...a, role: newRole} : a));
+    } catch (error) {
+      showToast('Failed to update admin role', 'error');
+    }
   };
 
   const filteredMembers = members.filter(member =>
@@ -678,232 +1250,340 @@ export default function AdminDashboard() {
     member.unitCommand.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  return (
-    <div className="bg-white min-h-screen">
-      {/* Logo Header */}
-      <div className="logo">
-        <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND - ADMIN</h3>
+  // Show loading during authentication check
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center">
+        <div className="text-center">
+          <i className='bx bx-loader-alt bx-spin text-6xl text-blue-600 mb-4'></i>
+          <p className="text-gray-600">Verifying authentication...</p>
+        </div>
       </div>
-      
-      {/* Navigation */}
-      <Navbar />
-      
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
-        <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl p-8 text-white mb-8 shadow-xl">
-            <div className="flex justify-between items-center">
+    );
+  }
+
+  return (
+    <div className="flex h-screen bg-gray-100 overflow-hidden">
+      {/* Sidebar */}
+      <div className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-gradient-to-b from-blue-900 to-blue-800 text-white transition-all duration-300 ease-in-out flex flex-col shadow-2xl`}>
+        {/* Logo & Toggle */}
+        <div className="p-4 border-b border-blue-700 flex items-center justify-between">
+          {sidebarOpen && (
+            <div className="flex items-center gap-2">
+              <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                <i className='bx bx-shield-alt-2 text-2xl text-blue-900'></i>
+              </div>
               <div>
-                <h1 className="text-4xl font-bold mb-2">Admin Dashboard</h1>
-                <p className="text-blue-100">Manage members, reports, and communications</p>
-              </div>
-              <div className="flex gap-3">
-                <Link
-                  href="/profile"
-                  className="bg-white text-blue-600 hover:bg-blue-50 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg flex items-center gap-2"
-                >
-                  <i className='bx bx-user text-xl'></i>
-                  Profile
-                </Link>
-                <button
-                  onClick={handleLogout}
-                  className="bg-red-500 text-white hover:bg-red-600 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg flex items-center gap-2"
-                >
-                  <i className='bx bx-log-out text-xl'></i>
-                  Logout
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Stats Cards */}
-          {activeTab === "overview" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <div className="bg-white rounded-xl shadow-lg p-6 border-2 border-blue-100">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-600 text-sm font-semibold">Total Members</p>
-                    <p className="text-3xl font-bold text-blue-900 mt-2">{stats.totalMembers}</p>
-                  </div>
-                  <div className="bg-blue-100 p-4 rounded-full">
-                    <i className='bx bx-group text-3xl text-blue-600'></i>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl shadow-lg p-6 border-2 border-green-100">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-600 text-sm font-semibold">Active Members</p>
-                    <p className="text-3xl font-bold text-green-900 mt-2">{stats.activeMembers}</p>
-                  </div>
-                  <div className="bg-green-100 p-4 rounded-full">
-                    <i className='bx bx-user-check text-3xl text-green-600'></i>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl shadow-lg p-6 border-2 border-orange-100">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-600 text-sm font-semibold">Pending Reports</p>
-                    <p className="text-3xl font-bold text-orange-900 mt-2">{stats.pendingReports}</p>
-                  </div>
-                  <div className="bg-orange-100 p-4 rounded-full">
-                    <i className='bx bx-time-five text-3xl text-orange-600'></i>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl shadow-lg p-6 border-2 border-purple-100">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-600 text-sm font-semibold">Total Reports</p>
-                    <p className="text-3xl font-bold text-purple-900 mt-2">{stats.totalReports}</p>
-                  </div>
-                  <div className="bg-purple-100 p-4 rounded-full">
-                    <i className='bx bx-file text-3xl text-purple-600'></i>
-                  </div>
-                </div>
+                <h2 className="font-bold text-sm">ADMIN</h2>
+                <p className="text-xs text-blue-300">Dashboard</p>
+                {adminRole === 'AREA_COMMANDER' && adminAreaCommand && (
+                  <p className="text-xs text-yellow-300 mt-1 font-semibold">📍 {adminAreaCommand}</p>
+                )}
               </div>
             </div>
           )}
+          <button 
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="p-2 hover:bg-blue-800 rounded-lg transition-all"
+          >
+            <i className={`bx ${sidebarOpen ? 'bx-chevron-left' : 'bx-menu'} text-2xl`}></i>
+          </button>
+        </div>
 
-          {/* Tabs */}
-          <div className="bg-white rounded-xl shadow-lg mb-8 border-2 border-blue-100">
-            <div className="flex flex-wrap border-b border-gray-200">
-              <button
-                onClick={() => setActiveTab("overview")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "overview"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-home mr-2'></i>Overview
-              </button>
-              <button
-                onClick={() => setActiveTab("members")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "members"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-group mr-2'></i>Members
-              </button>
-              <button
-                onClick={() => setActiveTab("reports")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "reports"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-file mr-2'></i>Reports
-              </button>
-              <button
-                onClick={() => setActiveTab("messages")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "messages"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-envelope mr-2'></i>Messages
-              </button>
-              <button
-                onClick={() => setActiveTab("finance")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "finance"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-money mr-2'></i>Finance
-              </button>
-              <button
-                onClick={() => setActiveTab("donations")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "donations"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-donate-heart mr-2'></i>Donations
-              </button>
-              <button
-                onClick={() => setActiveTab("disciplinary")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "disciplinary"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-shield-alt-2 mr-2'></i>Disciplinary
-              </button>
-              <button
-                onClick={() => setActiveTab("financial-reports")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "financial-reports"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-receipt mr-2'></i>Financial Reports
-              </button>
-              <button
-                onClick={() => setActiveTab("attendance")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "attendance"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-check-circle mr-2'></i>Attendance
-              </button>
-              <button
-                onClick={() => setActiveTab("events")}
-                className={`px-6 py-4 font-semibold transition-all ${
-                  activeTab === "events"
-                    ? "text-blue-600 border-b-2 border-blue-600"
-                    : "text-gray-600 hover:text-blue-600"
-                }`}
-              >
-                <i className='bx bx-calendar-event mr-2'></i>Events
-              </button>
+        {/* User Info */}
+        <div className="p-4 border-b border-blue-700">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center font-bold">
+              {adminUser?.fullName?.charAt(0) || 'A'}
             </div>
+            {sidebarOpen && (
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm truncate">{adminUser?.fullName || 'Admin'}</p>
+                <p className="text-xs text-blue-300 truncate">{adminRole}</p>
+              </div>
+            )}
+          </div>
+        </div>
 
-            {/* Tab Content */}
-            <div className="p-6">
-              {/* Overview Tab */}
-              {activeTab === "overview" && (
-                <div className="space-y-6">
-                  <h2 className="text-2xl font-bold text-blue-900">Recent Activities</h2>
-                  <div className="space-y-4">
-                    <div className="bg-blue-50 border-l-4 border-blue-600 p-4 rounded-r-lg">
-                      <p className="font-semibold text-blue-900">New Member Registration</p>
-                      <p className="text-sm text-gray-600">Michael Johnson joined Oyo East Command</p>
-                      <span className="text-xs text-gray-500">2 hours ago</span>
-                    </div>
-                    <div className="bg-green-50 border-l-4 border-green-600 p-4 rounded-r-lg">
-                      <p className="font-semibold text-green-900">Report Approved</p>
-                      <p className="text-sm text-gray-600">Jane Smith&apos;s training report was approved</p>
-                      <span className="text-xs text-gray-500">5 hours ago</span>
-                    </div>
-                    <div className="bg-orange-50 border-l-4 border-orange-600 p-4 rounded-r-lg">
-                      <p className="font-semibold text-orange-900">Pending Report Review</p>
-                      <p className="text-sm text-gray-600">John Doe submitted a monthly activity report</p>
-                      <span className="text-xs text-gray-500">1 day ago</span>
-                    </div>
+        {/* Navigation */}
+        <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+          <button
+            onClick={() => setActiveTab("overview")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "overview" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-home text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Overview</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("members")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "members" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-group text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Members</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("reports")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "reports" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-file text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Reports</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("messages")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "messages" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-envelope text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Messages</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("finance")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "finance" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-money text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Finance</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("donations")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "donations" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-donate-heart text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Donations</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("disciplinary")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "disciplinary" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-shield-alt-2 text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Disciplinary</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("financial-reports")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "financial-reports" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-receipt text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Financial Reports</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("attendance")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "attendance" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-check-circle text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Attendance</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("events")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "events" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-calendar-event text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Events</span>}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("content")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+              activeTab === "content" 
+                ? 'bg-blue-700 text-white shadow-lg' 
+                : 'text-blue-100 hover:bg-blue-800'
+            }`}
+          >
+            <i className='bx bx-edit text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Website Content</span>}
+          </button>
+
+          {adminRole === 'SUPER_ADMIN' && (
+            <button
+              onClick={() => setActiveTab("admins")}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                activeTab === "admins" 
+                  ? 'bg-blue-700 text-white shadow-lg' 
+                  : 'text-blue-100 hover:bg-blue-800'
+              }`}
+            >
+              <i className='bx bx-shield-quarter text-xl'></i>
+              {sidebarOpen && <span className="font-medium">Admins</span>}
+            </button>
+          )}
+        </nav>
+
+        {/* Bottom Actions */}
+        <div className="p-4 border-t border-blue-700 space-y-2">
+          <Link
+            href="/profile"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-blue-100 hover:bg-blue-800 transition-all"
+          >
+            <i className='bx bx-user text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Profile</span>}
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-red-300 hover:bg-red-900 transition-all"
+          >
+            <i className='bx bx-log-out text-xl'></i>
+            {sidebarOpen && <span className="font-medium">Logout</span>}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Top Bar */}
+        <div className="bg-white shadow-md p-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800">
+              {activeTab.charAt(0).toUpperCase() + activeTab.slice(1).replace('-', ' ')}
+            </h1>
+            <p className="text-sm text-gray-600">Oyo State Command - Admin Dashboard</p>
+            {adminRole === 'AREA_COMMANDER' && adminAreaCommand && (
+              <p className="text-xs text-orange-600 font-semibold mt-1">
+                <i className='bx bx-info-circle'></i> Viewing {adminAreaCommand} Area Command only
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-4">
+            {/* Notification Bell */}
+            <button className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+              <i className='bx bx-bell text-2xl'></i>
+              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+            </button>
+          </div>
+        </div>
+
+        {/* Stats Cards - Only on Overview */}
+        {activeTab === "overview" && (
+          <div className="bg-white p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-blue-100 text-sm font-semibold">Total Members</p>
+                    <p className="text-3xl font-bold mt-2">{stats.totalMembers}</p>
+                  </div>
+                  <div className="bg-white bg-opacity-20 p-4 rounded-full">
+                    <i className='bx bx-group text-3xl'></i>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* Members Tab */}
-              {activeTab === "members" && (
-                <div>
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+              <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-green-100 text-sm font-semibold">Active Members</p>
+                    <p className="text-3xl font-bold mt-2">{stats.activeMembers}</p>
+                  </div>
+                  <div className="bg-white bg-opacity-20 p-4 rounded-full">
+                    <i className='bx bx-user-check text-3xl'></i>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-orange-100 text-sm font-semibold">Pending Reports</p>
+                    <p className="text-3xl font-bold mt-2">{stats.pendingReports}</p>
+                  </div>
+                  <div className="bg-white bg-opacity-20 p-4 rounded-full">
+                    <i className='bx bx-time-five text-3xl'></i>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-purple-100 text-sm font-semibold">Total Reports</p>
+                    <p className="text-3xl font-bold mt-2">{stats.totalReports}</p>
+                  </div>
+                  <div className="bg-white bg-opacity-20 p-4 rounded-full">
+                    <i className='bx bx-file text-3xl'></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Content Area */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="bg-white rounded-xl shadow-md p-6">
+            {/* Tab Content */}
+            {/* Overview Tab */}
+            {activeTab === "overview" && (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold text-gray-800">Recent Activities</h2>
+                <div className="space-y-4">
+                  <div className="bg-blue-50 border-l-4 border-blue-600 p-4 rounded-r-lg">
+                    <p className="font-semibold text-blue-900">New Member Registration</p>
+                    <p className="text-sm text-gray-600">Michael Johnson joined Oyo East Command</p>
+                    <span className="text-xs text-gray-500">2 hours ago</span>
+                  </div>
+                  <div className="bg-green-50 border-l-4 border-green-600 p-4 rounded-r-lg">
+                    <p className="font-semibold text-green-900">Report Approved</p>
+                    <p className="text-sm text-gray-600">Jane Smith&apos;s training report was approved</p>
+                    <span className="text-xs text-gray-500">5 hours ago</span>
+                  </div>
+                  <div className="bg-orange-50 border-l-4 border-orange-600 p-4 rounded-r-lg">
+                    <p className="font-semibold text-orange-900">Pending Report Review</p>
+                    <p className="text-sm text-gray-600">John Doe submitted a monthly activity report</p>
+                    <span className="text-xs text-gray-500">1 day ago</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Members Tab */}
+            {activeTab === "members" && (
+              <div>
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <h2 className="text-2xl font-bold text-blue-900">All Members</h2>
                     <div className="flex gap-3 w-full md:w-auto">
                       <Link
@@ -1067,15 +1747,25 @@ export default function AdminDashboard() {
                                 <>
                                   <button
                                     onClick={() => handleReportAction(report.id, "approve")}
-                                    className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm"
+                                    disabled={actionLoading[report.id]}
+                                    className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
-                                    Approve
+                                    {actionLoading[report.id] ? (
+                                      <i className='bx bx-loader-alt bx-spin'></i>
+                                    ) : (
+                                      'Approve'
+                                    )}
                                   </button>
                                   <button
                                     onClick={() => handleReportAction(report.id, "reject")}
-                                    className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
+                                    disabled={actionLoading[report.id]}
+                                    className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
-                                    Reject
+                                    {actionLoading[report.id] ? (
+                                      <i className='bx bx-loader-alt bx-spin'></i>
+                                    ) : (
+                                      'Reject'
+                                    )}
                                   </button>
                                 </>
                               )}
@@ -1091,8 +1781,139 @@ export default function AdminDashboard() {
               {/* Messages Tab */}
               {activeTab === "messages" && (
                 <div>
-                  <h2 className="text-2xl font-bold text-blue-900 mb-6">Send Messages</h2>
-                  <div className="space-y-6">
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Messages</h2>
+                  </div>
+
+                  {/* Messages List - Sent & Received */}
+                  <div className="mb-8 bg-white rounded-lg shadow-md border-2 border-gray-200 p-6">
+                    <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                      <i className='bx bx-message-dots'></i>
+                      Message History
+                    </h3>
+                    {messages.length === 0 ? (
+                      <div className="text-center py-8 bg-gray-50 rounded-lg">
+                        <i className='bx bx-message-x text-5xl text-gray-400 mb-3'></i>
+                        <p className="text-gray-600">No messages yet</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 max-h-96 overflow-y-auto">
+                        {messages.map((msg: any) => {
+                          const isSent = msg.senderId === adminUser?.id;
+                          return (
+                            <div key={msg.id} className={`p-4 rounded-lg border-2 ${
+                              isSent ? 'bg-blue-50 border-blue-200' : 'bg-green-50 border-green-200'
+                            }`}>
+                              <div className="flex justify-between items-start mb-2">
+                                <div className="flex items-center gap-2">
+                                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                    isSent ? 'bg-blue-500 text-white' : 'bg-green-500 text-white'
+                                  }`}>
+                                    {isSent ? 'SENT' : 'RECEIVED'}
+                                  </span>
+                                  <span className="font-semibold text-gray-900">
+                                    {isSent ? 'To: ' : 'From: '}
+                                    {isSent 
+                                      ? (msg.recipients?.includes('ALL') ? 'All Members' : `${msg.recipients?.length || 0} members`)
+                                      : msg.sender?.fullName
+                                    }
+                                  </span>
+                                </div>
+                                <span className="text-xs text-gray-500">
+                                  {new Date(msg.createdAt).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </span>
+                              </div>
+                              {msg.title && (
+                                <h4 className="font-bold text-gray-900 mb-1">{msg.title}</h4>
+                              )}
+                              <p className="text-gray-700 text-sm">{msg.content}</p>
+                              <div className="flex gap-2 mt-2 items-center justify-between">
+                                <div className="flex gap-2">
+                                  <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                                    msg.priority === 'URGENT' ? 'bg-red-100 text-red-800' :
+                                    msg.priority === 'HIGH' ? 'bg-orange-100 text-orange-800' :
+                                    'bg-gray-100 text-gray-700'
+                                  }`}>
+                                    {msg.priority || 'NORMAL'}
+                                  </span>
+                                  <span className="px-2 py-1 rounded text-xs font-semibold bg-purple-100 text-purple-800">
+                                    {msg.type || 'GENERAL'}
+                                  </span>
+                                </div>
+                                {isSent && (
+                                  <div className="flex gap-2">
+                                    <button
+                                      onClick={() => {
+                                        setSelectedMessage(msg);
+                                        setEditMessageForm({
+                                          title: msg.title || '',
+                                          content: msg.content || '',
+                                          type: msg.type || 'GENERAL',
+                                          priority: msg.priority || 'NORMAL'
+                                        });
+                                        setShowEditMessageModal(true);
+                                      }}
+                                      className="text-blue-600 hover:text-blue-800 text-sm px-2 py-1"
+                                      title="Edit Message"
+                                    >
+                                      <i className='bx bx-edit'></i>
+                                    </button>
+                                    <button
+                                      onClick={async () => {
+                                        if (!confirm('Are you sure you want to delete this message?')) return;
+                                        setDeletingMessage({ ...deletingMessage, [msg.id]: true });
+                                        try {
+                                          const res = await fetch(`/api/messages?id=${msg.id}`, {
+                                            method: 'DELETE'
+                                          });
+                                          if (res.ok) {
+                                            showToast('Message deleted successfully', 'success');
+                                            const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
+                                            const messagesRes = await fetch(`/api/messages?userId=${user.id}`);
+                                            const data = await messagesRes.json();
+                                            setMessages(data.messages || []);
+                                          } else {
+                                            showToast('Error deleting message', 'error');
+                                          }
+                                        } catch (error) {
+                                          showToast('Error deleting message', 'error');
+                                        } finally {
+                                          setDeletingMessage({ ...deletingMessage, [msg.id]: false });
+                                        }
+                                      }}
+                                      disabled={deletingMessage[msg.id]}
+                                      className="text-red-600 hover:text-red-800 text-sm px-2 py-1 disabled:opacity-50"
+                                      title="Delete Message"
+                                    >
+                                      {deletingMessage[msg.id] ? (
+                                        <i className='bx bx-loader-alt bx-spin'></i>
+                                      ) : (
+                                        <i className='bx bx-trash'></i>
+                                      )}
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Send Message Form */}
+                  <div className="bg-white rounded-lg shadow-md border-2 border-gray-200 p-6">
+                    <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                      <i className='bx bx-send'></i>
+                      Send New Message
+                    </h3>
+                    <div className="space-y-6">
                     {/* Message Type Selection */}
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-3">Send To:</label>
@@ -1161,11 +1982,22 @@ export default function AdminDashboard() {
                     {/* Send Button */}
                     <button
                       onClick={handleSendMessage}
-                      className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-3 px-8 rounded-lg transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+                      disabled={sendingMessage}
+                      className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-3 px-8 rounded-lg transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                     >
-                      <i className='bx bx-send mr-2'></i>
-                      Send Message
+                      {sendingMessage ? (
+                        <>
+                          <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <i className='bx bx-send mr-2'></i>
+                          Send Message
+                        </>
+                      )}
                     </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1241,8 +2073,9 @@ export default function AdminDashboard() {
                                   <>
                                     <button
                                       onClick={async () => {
+                                        setFinanceActionLoading({ ...financeActionLoading, [`approve-${record.id}`]: true });
                                         try {
-                                          const user = JSON.parse(localStorage.getItem('user') || '{}');
+                                          const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
                                           const res = await fetch('/api/finance', {
                                             method: 'PATCH',
                                             headers: { 'Content-Type': 'application/json' },
@@ -1255,14 +2088,22 @@ export default function AdminDashboard() {
                                           }
                                         } catch (error) {
                                           showToast('Error approving record', 'error');
+                                        } finally {
+                                          setFinanceActionLoading({ ...financeActionLoading, [`approve-${record.id}`]: false });
                                         }
                                       }}
-                                      className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm"
+                                      disabled={financeActionLoading[`approve-${record.id}`]}
+                                      className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                      Approve
+                                      {financeActionLoading[`approve-${record.id}`] ? (
+                                        <i className='bx bx-loader-alt bx-spin'></i>
+                                      ) : (
+                                        'Approve'
+                                      )}
                                     </button>
                                     <button
                                       onClick={async () => {
+                                        setFinanceActionLoading({ ...financeActionLoading, [`reject-${record.id}`]: true });
                                         try {
                                           const res = await fetch('/api/finance', {
                                             method: 'PATCH',
@@ -1276,17 +2117,25 @@ export default function AdminDashboard() {
                                           }
                                         } catch (error) {
                                           showToast('Error rejecting record', 'error');
+                                        } finally {
+                                          setFinanceActionLoading({ ...financeActionLoading, [`reject-${record.id}`]: false });
                                         }
                                       }}
-                                      className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
+                                      disabled={financeActionLoading[`reject-${record.id}`]}
+                                      className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                      Reject
+                                      {financeActionLoading[`reject-${record.id}`] ? (
+                                        <i className='bx bx-loader-alt bx-spin'></i>
+                                      ) : (
+                                        'Reject'
+                                      )}
                                     </button>
                                   </>
                                 )}
                                 <button
                                   onClick={async () => {
                                     if (!confirm('Are you sure you want to delete this finance record?')) return;
+                                    setFinanceActionLoading({ ...financeActionLoading, [`delete-${record.id}`]: true });
                                     try {
                                       const res = await fetch(`/api/finance?id=${record.id}`, {
                                         method: 'DELETE'
@@ -1298,12 +2147,19 @@ export default function AdminDashboard() {
                                       }
                                     } catch (error) {
                                       showToast('Error deleting record', 'error');
+                                    } finally {
+                                      setFinanceActionLoading({ ...financeActionLoading, [`delete-${record.id}`]: false });
                                     }
                                   }}
-                                  className="text-red-600 hover:text-red-800"
+                                  disabled={financeActionLoading[`delete-${record.id}`]}
+                                  className="text-red-600 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed"
                                   title="Delete Record"
                                 >
-                                  <i className='bx bx-trash text-xl'></i>
+                                  {financeActionLoading[`delete-${record.id}`] ? (
+                                    <i className='bx bx-loader-alt bx-spin text-xl'></i>
+                                  ) : (
+                                    <i className='bx bx-trash text-xl'></i>
+                                  )}
                                 </button>
                               </div>
                             </td>
@@ -1422,8 +2278,55 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                   
-                  <div className="space-y-4">
-                    {disciplinaryActions.map((action) => (
+                  <div className="space-y-6">
+                    {Object.entries(groupDisciplinaryByType(disciplinaryActions)).map(([actionType, actions]) => {
+                      const isExpanded = expandedDisciplinaryTypes.has(actionType);
+                      const typeConfig = {
+                        QUERY: { color: 'yellow', icon: 'bx-question-mark', label: 'Queries' },
+                        WARNING: { color: 'orange', icon: 'bx-error', label: 'Warnings' },
+                        SUSPENSION: { color: 'red', icon: 'bx-pause-circle', label: 'Suspensions' },
+                        DISMISSAL: { color: 'purple', icon: 'bx-x-circle', label: 'Dismissals' },
+                        PUNISHMENT: { color: 'indigo', icon: 'bx-shield-x', label: 'Punishments' }
+                      }[actionType] || { color: 'gray', icon: 'bx-info-circle', label: actionType };
+
+                      return (
+                        <div key={actionType} className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-gray-200">
+                          <div className={`bg-gradient-to-r from-${typeConfig.color}-600 to-${typeConfig.color}-700 px-6 py-4`}>
+                            <div className="flex items-center justify-between">
+                              <div 
+                                className="flex items-center gap-3 flex-1 cursor-pointer"
+                                onClick={() => {
+                                  const newExpanded = new Set(expandedDisciplinaryTypes);
+                                  if (isExpanded) {
+                                    newExpanded.delete(actionType);
+                                  } else {
+                                    newExpanded.add(actionType);
+                                  }
+                                  setExpandedDisciplinaryTypes(newExpanded);
+                                }}
+                              >
+                                <i className={`bx ${isExpanded ? 'bx-chevron-down' : 'bx-chevron-right'} text-3xl text-white`}></i>
+                                <i className={`bx ${typeConfig.icon} text-3xl text-white`}></i>
+                                <div>
+                                  <h3 className="text-xl font-bold text-white">{typeConfig.label}</h3>
+                                  <p className="text-${typeConfig.color}-100 text-sm">
+                                    {actions.length} action{actions.length !== 1 ? 's' : ''} • 
+                                    {actions.filter((a: any) => a.status === 'ACTIVE').length} Active • 
+                                    {actions.filter((a: any) => a.status === 'RESOLVED').length} Resolved
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <span className="bg-white bg-opacity-30 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                                  Total: {actions.length}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {isExpanded && (
+                            <div className="p-4 space-y-4">
+                              {actions.map((action: any) => (
                       <div key={action.id} className="bg-white border-2 border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
                         <div className="flex justify-between items-start mb-4">
                           <div className="flex-1">
@@ -1472,61 +2375,139 @@ export default function AdminDashboard() {
                           </div>
                         </div>
                         
-                        {action.status === 'ACTIVE' && (
-                          <div className="flex gap-2">
-                            <button
-                              onClick={async () => {
-                                const resolution = prompt('Enter resolution notes:');
-                                if (!resolution) return;
-                                try {
-                                  const user = JSON.parse(localStorage.getItem('user') || '{}');
-                                  const res = await fetch('/api/disciplinary', {
-                                    method: 'PATCH',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ 
-                                      id: action.id, 
-                                      status: 'RESOLVED', 
-                                      resolution,
-                                      resolvedBy: user.fullName 
-                                    })
-                                  });
-                                  if (res.ok) {
-                                    showToast('Disciplinary action resolved', 'success');
-                                    const disciplinaryRes = await fetch('/api/disciplinary');
-                                    setDisciplinaryActions(await disciplinaryRes.json());
-                                  }
-                                } catch (error) {
-                                  showToast('Error resolving action', 'error');
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => {
+                              setSelectedDisciplinaryAction(action);
+                              setEditDisciplinaryForm({
+                                actionType: action.actionType,
+                                offense: action.offense,
+                                description: action.description || '',
+                                startDate: action.startDate ? new Date(action.startDate).toISOString().split('T')[0] : '',
+                                endDate: action.endDate ? new Date(action.endDate).toISOString().split('T')[0] : '',
+                                issuedBy: action.issuedBy || '',
+                                approvedBy: action.approvedBy || '',
+                                remarks: action.remarks || ''
+                              });
+                              setShowEditDisciplinaryModal(true);
+                            }}
+                            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
+                          >
+                            <i className='bx bx-edit'></i>Edit
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (!confirm('Are you sure you want to delete this disciplinary action? This cannot be undone.')) return;
+                              setDeletingDisciplinary({ ...deletingDisciplinary, [action.id]: true });
+                              try {
+                                const res = await fetch(`/api/disciplinary?id=${action.id}`, {
+                                  method: 'DELETE'
+                                });
+                                if (res.ok) {
+                                  showToast('Disciplinary action deleted successfully', 'success');
+                                  const disciplinaryRes = await fetch('/api/disciplinary');
+                                  setDisciplinaryActions(await disciplinaryRes.json());
+                                } else {
+                                  showToast('Error deleting disciplinary action', 'error');
                                 }
-                              }}
-                              className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
-                            >
-                              Resolve
-                            </button>
-                            <button
-                              onClick={async () => {
-                                if (!confirm('Are you sure you want to dismiss this action?')) return;
-                                try {
-                                  const res = await fetch('/api/disciplinary', {
-                                    method: 'PATCH',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ id: action.id, status: 'DISMISSED' })
-                                  });
-                                  if (res.ok) {
-                                    showToast('Disciplinary action dismissed', 'success');
-                                    const disciplinaryRes = await fetch('/api/disciplinary');
-                                    setDisciplinaryActions(await disciplinaryRes.json());
+                              } catch (error) {
+                                showToast('Error deleting disciplinary action', 'error');
+                              } finally {
+                                setDeletingDisciplinary({ ...deletingDisciplinary, [action.id]: false });
+                              }
+                            }}
+                            disabled={deletingDisciplinary[action.id]}
+                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {deletingDisciplinary[action.id] ? (
+                              <>
+                                <i className='bx bx-loader-alt bx-spin'></i>
+                                Deleting...
+                              </>
+                            ) : (
+                              <>
+                                <i className='bx bx-trash'></i>Delete
+                              </>
+                            )}
+                          </button>
+                          {action.status === 'ACTIVE' && (
+                            <>
+                              <button
+                                onClick={async () => {
+                                  const resolution = prompt('Enter resolution notes:');
+                                  if (!resolution) return;
+                                  setDisciplinaryActionLoading({ ...disciplinaryActionLoading, [`resolve-${action.id}`]: true });
+                                  try {
+                                    const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
+                                    const res = await fetch('/api/disciplinary', {
+                                      method: 'PATCH',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ 
+                                        id: action.id, 
+                                        status: 'RESOLVED', 
+                                        resolution,
+                                        resolvedBy: user.fullName 
+                                      })
+                                    });
+                                    if (res.ok) {
+                                      showToast('Disciplinary action resolved', 'success');
+                                      const disciplinaryRes = await fetch('/api/disciplinary');
+                                      setDisciplinaryActions(await disciplinaryRes.json());
+                                    }
+                                  } catch (error) {
+                                    showToast('Error resolving action', 'error');
+                                  } finally {
+                                    setDisciplinaryActionLoading({ ...disciplinaryActionLoading, [`resolve-${action.id}`]: false });
                                   }
-                                } catch (error) {
-                                  showToast('Error dismissing action', 'error');
-                                }
-                              }}
-                              className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
-                            >
-                              Dismiss
-                            </button>
-                          </div>
-                        )}
+                                }}
+                                disabled={disciplinaryActionLoading[`resolve-${action.id}`]}
+                                className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {disciplinaryActionLoading[`resolve-${action.id}`] ? (
+                                  <>
+                                    <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                                    Resolving...
+                                  </>
+                                ) : (
+                                  'Resolve'
+                                )}
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  if (!confirm('Are you sure you want to dismiss this action?')) return;
+                                  setDisciplinaryActionLoading({ ...disciplinaryActionLoading, [`dismiss-${action.id}`]: true });
+                                  try {
+                                    const res = await fetch('/api/disciplinary', {
+                                      method: 'PATCH',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({ id: action.id, status: 'DISMISSED' })
+                                    });
+                                    if (res.ok) {
+                                      showToast('Disciplinary action dismissed', 'success');
+                                      const disciplinaryRes = await fetch('/api/disciplinary');
+                                      setDisciplinaryActions(await disciplinaryRes.json());
+                                    }
+                                  } catch (error) {
+                                    showToast('Error dismissing action', 'error');
+                                  } finally {
+                                    setDisciplinaryActionLoading({ ...disciplinaryActionLoading, [`dismiss-${action.id}`]: false });
+                                  }
+                                }}
+                                disabled={disciplinaryActionLoading[`dismiss-${action.id}`]}
+                                className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {disciplinaryActionLoading[`dismiss-${action.id}`] ? (
+                                  <>
+                                    <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                                    Dismissing...
+                                  </>
+                                ) : (
+                                  'Dismiss'
+                                )}
+                              </button>
+                            </>
+                          )}
+                        </div>
                         
                         {action.resolution && (
                           <div className="mt-4 p-4 bg-green-50 rounded-lg border border-green-200">
@@ -1541,6 +2522,11 @@ export default function AdminDashboard() {
                         )}
                       </div>
                     ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1582,7 +2568,7 @@ export default function AdminDashboard() {
                           <th className="px-4 py-3 text-left">Month</th>
                           <th className="px-4 py-3 text-right">Dues</th>
                           <th className="px-4 py-3 text-right">Paid</th>
-                          <th className="px-4 py-3 text-right">Balance</th>
+                          <th className="px-4 py-3 text-right">Amount to Settle</th>
                           <th className="px-4 py-3 text-right">Debt</th>
                           <th className="px-4 py-3 text-left">Recorded By</th>
                           <th className="px-4 py-3 text-center">Actions</th>
@@ -1604,7 +2590,7 @@ export default function AdminDashboard() {
                             <td className="px-4 py-3 text-gray-700">{report.month} {report.year}</td>
                             <td className="px-4 py-3 text-right font-semibold text-gray-900">₦{report.monthlyDues.toLocaleString()}</td>
                             <td className="px-4 py-3 text-right font-semibold text-green-600">₦{report.amountPaid.toLocaleString()}</td>
-                            <td className="px-4 py-3 text-right font-semibold text-orange-600">₦{report.balance.toLocaleString()}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-orange-600">₦{(report.monthlyDues - report.amountPaid).toLocaleString()}</td>
                             <td className="px-4 py-3 text-right font-semibold text-red-600">₦{report.debt.toLocaleString()}</td>
                             <td className="px-4 py-3 text-gray-600 text-sm">{report.recordedBy}</td>
                             <td className="px-4 py-3">
@@ -1615,7 +2601,6 @@ export default function AdminDashboard() {
                                     setFinancialReportEditForm({
                                       monthlyDues: report.monthlyDues.toString(),
                                       amountPaid: report.amountPaid.toString(),
-                                      balance: report.balance.toString(),
                                       debt: report.debt.toString(),
                                       remarks: report.remarks || ''
                                     });
@@ -1629,6 +2614,7 @@ export default function AdminDashboard() {
                                 <button
                                   onClick={async () => {
                                     if (!confirm('Are you sure you want to delete this financial report?')) return;
+                                    setDeletingFinancialReport({ ...deletingFinancialReport, [report.id]: true });
                                     try {
                                       const res = await fetch(`/api/financial-reports?id=${report.id}`, {
                                         method: 'DELETE'
@@ -1640,12 +2626,19 @@ export default function AdminDashboard() {
                                       }
                                     } catch (error) {
                                       showToast('Error deleting report', 'error');
+                                    } finally {
+                                      setDeletingFinancialReport({ ...deletingFinancialReport, [report.id]: false });
                                     }
                                   }}
-                                  className="text-red-600 hover:text-red-800"
+                                  disabled={deletingFinancialReport[report.id]}
+                                  className="text-red-600 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed"
                                   title="Delete Report"
                                 >
-                                  <i className='bx bx-trash text-xl'></i>
+                                  {deletingFinancialReport[report.id] ? (
+                                    <i className='bx bx-loader-alt bx-spin text-xl'></i>
+                                  ) : (
+                                    <i className='bx bx-trash text-xl'></i>
+                                  )}
                                 </button>
                               </div>
                             </td>
@@ -1662,60 +2655,224 @@ export default function AdminDashboard() {
                 <div>
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-2xl font-bold text-blue-900">Attendance Records</h2>
-                    <Link
-                      href="/mark-attendance"
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
-                    >
-                      <i className='bx bx-plus mr-2'></i>Mark Attendance
-                    </Link>
+                    <div className="flex gap-3 items-center">
+                      <select
+                        value={selectedMeetingType}
+                        onChange={(e) => setSelectedMeetingType(e.target.value)}
+                        className="border-2 border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        <option value="all">All Meeting Types</option>
+                        <option value="GENERAL">General Meeting</option>
+                        <option value="UNIT">Unit Meeting</option>
+                        <option value="AREA">Area Meeting</option>
+                        <option value="EXECUTIVE">Executive Meeting</option>
+                        <option value="TRAINING">Training</option>
+                      </select>
+                      <Link
+                        href="/mark-attendance"
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold"
+                      >
+                        <i className='bx bx-plus mr-2'></i>Mark Attendance
+                      </Link>
+                    </div>
                   </div>
                   
-                  <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
-                    <table className="w-full">
-                      <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
-                        <tr>
-                          <th className="px-4 py-3 text-left">Member</th>
-                          <th className="px-4 py-3 text-left">Unit</th>
-                          <th className="px-4 py-3 text-left">Meeting Type</th>
-                          <th className="px-4 py-3 text-left">Date</th>
-                          <th className="px-4 py-3 text-center">Status</th>
-                          <th className="px-4 py-3 text-left">Marked By</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {attendanceRecords.map((record) => (
-                          <tr key={record.id} className="border-b border-gray-200 hover:bg-blue-50 transition-colors">
-                            <td className="px-4 py-3">
-                              <div>
-                                <p className="font-semibold text-gray-900">{record.memberName}</p>
-                                <p className="text-xs text-gray-600">{record.user?.membershipId}</p>
+                  {attendanceRecords.length === 0 ? (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                      <i className='bx bx-calendar-x text-6xl text-gray-400 mb-4'></i>
+                      <p className="text-gray-600 text-lg font-semibold mb-2">No attendance records found</p>
+                      <p className="text-gray-500 text-sm">Start marking attendance to see records here</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {Object.entries(groupAttendanceByDate(
+                        selectedMeetingType === 'all' 
+                          ? attendanceRecords 
+                          : attendanceRecords.filter(r => r.meetingType === selectedMeetingType)
+                      )).map(([date, records]) => {
+                        const isExpanded = expandedDates.has(date);
+                        const meetingTypes = [...new Set(records.map((r: any) => r.meetingType))];
+                        
+                        return (
+                          <div key={date} className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-gray-200">
+                            <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4">
+                              <div className="flex items-center justify-between">
+                                <div 
+                                  className="flex items-center gap-3 flex-1 cursor-pointer"
+                                  onClick={() => {
+                                    const newExpanded = new Set(expandedDates);
+                                    if (isExpanded) {
+                                      newExpanded.delete(date);
+                                    } else {
+                                      newExpanded.add(date);
+                                    }
+                                    setExpandedDates(newExpanded);
+                                  }}
+                                >
+                                  <i className={`bx ${isExpanded ? 'bx-chevron-down' : 'bx-chevron-right'} text-3xl text-white`}></i>
+                                  <i className='bx bx-calendar text-3xl text-white'></i>
+                                  <div>
+                                    <h3 className="text-xl font-bold text-white">{date}</h3>
+                                    <p className="text-blue-100 text-sm">
+                                      {records.length} attendance record{records.length !== 1 ? 's' : ''} • {meetingTypes.join(', ')}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex gap-3 items-center">
+                                  <button
+                                    onClick={async (e) => {
+                                      e.stopPropagation();
+                                      if (!confirm(`Are you sure you want to delete all ${records.length} attendance records for ${date}? This cannot be undone.`)) return;
+                                      try {
+                                        const deletePromises = records.map((r: any) => 
+                                          fetch(`/api/attendance-records?id=${r.id}`, { method: 'DELETE' })
+                                        );
+                                        await Promise.all(deletePromises);
+                                        showToast(`Deleted ${records.length} attendance records for ${date}`, 'success');
+                                        const attendanceRes = await fetch('/api/attendance-records');
+                                        setAttendanceRecords(await attendanceRes.json());
+                                      } catch (error) {
+                                        showToast('Error deleting attendance records', 'error');
+                                      }
+                                    }}
+                                    className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all"
+                                  >
+                                    <i className='bx bx-trash'></i>
+                                    Delete All ({records.length})
+                                  </button>
+                                  <div className="flex gap-2">
+                                  {records.filter((r: any) => r.status === 'PRESENT').length > 0 && (
+                                    <span className="bg-green-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                                      {records.filter((r: any) => r.status === 'PRESENT').length} Present
+                                    </span>
+                                  )}
+                                  {records.filter((r: any) => r.status === 'ABSENT').length > 0 && (
+                                    <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                                      {records.filter((r: any) => r.status === 'ABSENT').length} Absent
+                                    </span>
+                                  )}
+                                  {records.filter((r: any) => r.status === 'LATE').length > 0 && (
+                                    <span className="bg-yellow-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
+                                      {records.filter((r: any) => r.status === 'LATE').length} Late
+                                    </span>
+                                  )}
+                                  </div>
+                                </div>
                               </div>
-                            </td>
-                            <td className="px-4 py-3 text-gray-700">{record.unitCommand}</td>
-                            <td className="px-4 py-3">
-                              <span className="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800">
-                                {record.meetingType}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-gray-700">
-                              {new Date(record.meetingDate).toLocaleDateString()}
-                            </td>
-                            <td className="px-4 py-3 text-center">
-                              <span className={`px-3 py-1 rounded text-xs font-semibold ${
-                                record.status === 'PRESENT' ? 'bg-green-100 text-green-800' :
-                                record.status === 'ABSENT' ? 'bg-red-100 text-red-800' :
-                                record.status === 'LATE' ? 'bg-yellow-100 text-yellow-800' :
-                                'bg-purple-100 text-purple-800'
-                              }`}>
-                                {record.status}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-gray-600 text-sm">{record.markedBy}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                            </div>
+                            
+                            {isExpanded && (
+                              <div className="overflow-x-auto">
+                                <table className="w-full">
+                                  <thead className="bg-gray-100 border-b-2 border-gray-200">
+                                    <tr>
+                                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Member</th>
+                                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Unit</th>
+                                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Meeting Type</th>
+                                      <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Status</th>
+                                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Marked By</th>
+                                      <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Time</th>
+                                      <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Actions</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {records.map((record: any, index: number) => (
+                                      <tr key={record.id} className={`border-b border-gray-200 hover:bg-blue-50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                                        <td className="px-4 py-3">
+                                          <div>
+                                            <p className="font-semibold text-gray-900">{record.memberName}</p>
+                                            <p className="text-xs text-gray-600">{record.user?.membershipId || 'N/A'}</p>
+                                          </div>
+                                        </td>
+                                        <td className="px-4 py-3 text-gray-700">{record.unitCommand}</td>
+                                        <td className="px-4 py-3">
+                                          <span className="px-2 py-1 rounded text-xs font-semibold bg-blue-100 text-blue-800">
+                                            {record.meetingType}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-center">
+                                          <span className={`px-3 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 ${
+                                            record.status === 'PRESENT' ? 'bg-green-100 text-green-800' :
+                                            record.status === 'ABSENT' ? 'bg-red-100 text-red-800' :
+                                            record.status === 'LATE' ? 'bg-yellow-100 text-yellow-800' :
+                                            'bg-purple-100 text-purple-800'
+                                          }`}>
+                                            {record.status === 'PRESENT' && <i className='bx bx-check-circle'></i>}
+                                            {record.status === 'ABSENT' && <i className='bx bx-x-circle'></i>}
+                                            {record.status === 'LATE' && <i className='bx bx-time'></i>}
+                                            {record.status === 'EXCUSED' && <i className='bx bx-info-circle'></i>}
+                                            {record.status}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-gray-600 text-sm">{record.markedBy}</td>
+                                        <td className="px-4 py-3 text-gray-500 text-sm">
+                                          {new Date(record.createdAt || record.meetingDate).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                          <div className="flex gap-2 justify-center">
+                                            <button
+                                              onClick={() => {
+                                                setSelectedAttendanceRecord(record);
+                                                setEditAttendanceForm({
+                                                  status: record.status,
+                                                  meetingType: record.meetingType,
+                                                  meetingDate: record.meetingDate ? new Date(record.meetingDate).toISOString().split('T')[0] : '',
+                                                  remarks: record.remarks || ''
+                                                });
+                                                setShowEditAttendanceModal(true);
+                                              }}
+                                              className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-xs font-semibold flex items-center gap-1"
+                                            >
+                                              <i className='bx bx-edit'></i>Edit
+                                            </button>
+                                            <button
+                                              onClick={async () => {
+                                                if (!confirm('Are you sure you want to delete this attendance record? This cannot be undone.')) return;
+                                                setDeletingAttendance({ ...deletingAttendance, [record.id]: true });
+                                                try {
+                                                  const res = await fetch(`/api/attendance-records?id=${record.id}`, {
+                                                    method: 'DELETE'
+                                                  });
+                                                  if (res.ok) {
+                                                    showToast('Attendance record deleted successfully', 'success');
+                                                    const attendanceRes = await fetch('/api/attendance-records');
+                                                    setAttendanceRecords(await attendanceRes.json());
+                                                  } else {
+                                                    showToast('Error deleting attendance record', 'error');
+                                                  }
+                                                } catch (error) {
+                                                  showToast('Error deleting attendance record', 'error');
+                                                } finally {
+                                                  setDeletingAttendance({ ...deletingAttendance, [record.id]: false });
+                                                }
+                                              }}
+                                              disabled={deletingAttendance[record.id]}
+                                              className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-xs font-semibold flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                                            >
+                                              {deletingAttendance[record.id] ? (
+                                                <>
+                                                  <i className='bx bx-loader-alt bx-spin'></i>
+                                                  Deleting...
+                                                </>
+                                              ) : (
+                                                <>
+                                                  <i className='bx bx-trash'></i>Delete
+                                                </>
+                                              )}
+                                            </button>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1878,19 +3035,284 @@ export default function AdminDashboard() {
                   )}
                 </div>
               )}
+
+              {/* Website Content Management Tab */}
+              {activeTab === "content" && (
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900 mb-2">Website Content Management</h2>
+                    <p className="text-gray-600">Edit leadership profiles, hero sections, and other website content. Changes reflect immediately on the live website.</p>
+                  </div>
+
+                  {/* Section Filter */}
+                  <div className="mb-6 flex gap-2 flex-wrap">
+                    {['leadership', 'hero', 'about', 'footer', 'contact'].map(section => (
+                      <button
+                        key={section}
+                        onClick={() => setSelectedSection(section)}
+                        className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                          selectedSection === section 
+                            ? 'bg-blue-600 text-white shadow-lg' 
+                            : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                      >
+                        {section.charAt(0).toUpperCase() + section.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Add New Content Button */}
+                  <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-xl font-bold text-gray-800">
+                      {selectedSection.charAt(0).toUpperCase() + selectedSection.slice(1)} Content
+                    </h3>
+                    <button
+                      onClick={() => {
+                        setContentForm({
+                          section: selectedSection,
+                          key: '',
+                          type: selectedSection === 'leadership' ? 'profile' : 'text',
+                          title: '',
+                          value: '',
+                          imageUrl: '',
+                          metadata: '',
+                          order: contentItems.filter(c => c.section === selectedSection).length + 1,
+                          isActive: true
+                        });
+                        setSelectedContent(null);
+                        setShowAddContentModal(true);
+                      }}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center gap-2"
+                    >
+                      <i className='bx bx-plus'></i>Add {selectedSection} Content
+                    </button>
+                  </div>
+
+                  {/* Content List */}
+                  {contentItems.filter(c => c.section === selectedSection).length === 0 ? (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                      <i className='bx bx-file-blank text-6xl text-gray-400 mb-4'></i>
+                      <p className="text-gray-600 text-lg font-semibold mb-2">No {selectedSection} content found</p>
+                      <p className="text-gray-500 text-sm">Click &quot;Add {selectedSection} Content&quot; to create your first entry</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                      {contentItems
+                        .filter(c => c.section === selectedSection)
+                        .sort((a, b) => a.order - b.order)
+                        .map((content) => (
+                          <div key={content.id} className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-gray-200 hover:border-blue-400 transition-all">
+                            {content.imageUrl && (
+                              <div className="relative w-full h-48">
+                                <Image
+                                  src={content.imageUrl}
+                                  alt={content.title || 'Content Image'}
+                                  fill
+                                  className="object-cover"
+                                />
+                              </div>
+                            )}
+                            <div className="p-4">
+                              <div className="flex justify-between items-start mb-2">
+                                <h4 className="font-bold text-gray-900">{content.title || content.key}</h4>
+                                <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                                  content.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                }`}>
+                                  {content.isActive ? 'Active' : 'Inactive'}
+                                </span>
+                              </div>
+                              <div className="space-y-2 mb-3">
+                                <p className="text-sm text-gray-600">
+                                  <span className="font-semibold">Key:</span> {content.key}
+                                </p>
+                                <p className="text-sm text-gray-600">
+                                  <span className="font-semibold">Type:</span> {content.type}
+                                </p>
+                                <p className="text-sm text-gray-600">
+                                  <span className="font-semibold">Section:</span> {content.section}
+                                </p>
+                                <p className="text-sm text-gray-600">
+                                  <span className="font-semibold">Order:</span> {content.order}
+                                </p>
+                                {content.metadata && (
+                                  <p className="text-sm text-gray-600">
+                                    <span className="font-semibold">Metadata:</span> {content.metadata}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                                <p className="text-xs font-semibold text-gray-700 mb-1">Content Value:</p>
+                                <p className="text-sm text-gray-700 line-clamp-4">
+                                  {content.value}
+                                </p>
+                              </div>
+                              {content.imageUrl && (
+                                <p className="text-xs text-gray-500 mt-2 truncate">
+                                  <span className="font-semibold">Image:</span> {content.imageUrl}
+                                </p>
+                              )}
+                              
+                              <div className="flex gap-2 mt-4">
+                                <button
+                                  onClick={() => {
+                                    setSelectedContent(content);
+                                    // Parse value if it contains || delimiter
+                                    const valueParts = content.value.split('||');
+                                    setContentForm({
+                                      section: content.section,
+                                      key: content.key,
+                                      type: content.type,
+                                      title: content.title || '',
+                                      value: content.value,
+                                      imageUrl: content.imageUrl || '',
+                                      metadata: content.metadata || '',
+                                      order: content.order,
+                                      isActive: content.isActive
+                                    });
+                                    setShowEditContentModal(true);
+                                  }}
+                                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-sm font-semibold"
+                                >
+                                  <i className='bx bx-edit mr-1'></i>Edit
+                                </button>
+                                <button
+                                  onClick={() => handleToggleContentStatus(content.id, content.isActive)}
+                                  className={`flex-1 px-3 py-2 rounded text-sm font-semibold ${
+                                    content.isActive 
+                                      ? 'bg-orange-100 text-orange-700 hover:bg-orange-200' 
+                                      : 'bg-green-100 text-green-700 hover:bg-green-200'
+                                  }`}
+                                >
+                                  {content.isActive ? 'Deactivate' : 'Activate'}
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteContent(content.id)}
+                                  className="bg-red-100 text-red-700 hover:bg-red-200 px-3 py-2 rounded text-sm font-semibold"
+                                >
+                                  <i className='bx bx-trash'></i>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Admins Tab - Super Admin Only */}
+              {activeTab === "admins" && adminRole === 'SUPER_ADMIN' && (
+                <div>
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-2xl font-bold text-blue-900">Admin Management</h2>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => setShowConvertMemberModal(true)}
+                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center gap-2"
+                      >
+                        <i className='bx bx-transfer'></i>Convert Member
+                      </button>
+                      <button
+                        onClick={() => setShowAddAdminModal(true)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center gap-2"
+                      >
+                        <i className='bx bx-plus'></i>Add Admin
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto rounded-lg border-2 border-gray-200">
+                    <table className="w-full">
+                      <thead className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Name</th>
+                          <th className="px-4 py-3 text-left">Email</th>
+                          <th className="px-4 py-3 text-left">Role</th>
+                          <th className="px-4 py-3 text-left">Status</th>
+                          <th className="px-4 py-3 text-left">Joined</th>
+                          <th className="px-4 py-3 text-center">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {admins.map((admin) => (
+                          <tr key={admin.id} className="border-b border-gray-200 hover:bg-blue-50 transition-colors">
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                  <i className='bx bx-user text-blue-600 text-xl'></i>
+                                </div>
+                                <span className="font-semibold text-gray-900">{admin.fullName}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{admin.email}</td>
+                            <td className="px-4 py-3">
+                              <select
+                                value={admin.role}
+                                onChange={(e) => handleChangeAdminRole(admin.id, e.target.value)}
+                                disabled={admin.id === adminUser?.id}
+                                className="px-3 py-1 rounded text-sm font-semibold border-2 border-gray-200 focus:border-blue-500 outline-none disabled:opacity-50"
+                              >
+                                <option value="ADMIN">ADMIN</option>
+                                <option value="STATE_EXECUTIVE">STATE EXECUTIVE</option>
+                                <option value="AREA_COMMANDER">AREA COMMANDER</option>
+                                <option value="SUPER_ADMIN">SUPER ADMIN</option>
+                              </select>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className={`px-3 py-1 rounded text-xs font-semibold ${
+                                admin.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                              }`}>
+                                {admin.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 text-sm">
+                              {new Date(admin.joinDate).toLocaleDateString()}
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex gap-2 justify-center">
+                                <button
+                                  onClick={() => handleEditAdmin(admin)}
+                                  className="text-blue-600 hover:text-blue-800"
+                                  title="Edit Admin"
+                                >
+                                  <i className='bx bx-edit text-xl'></i>
+                                </button>
+                                {admin.id !== adminUser?.id && (
+                                  <button
+                                    onClick={() => handleDeleteAdmin(admin.id)}
+                                    disabled={deletingAdminId === admin.id}
+                                    className={`text-red-600 hover:text-red-800 ${deletingAdminId === admin.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    title="Remove Admin Privileges"
+                                  >
+                                    {deletingAdminId === admin.id ? (
+                                      <i className='bx bx-loader-alt bx-spin text-xl'></i>
+                                    ) : (
+                                      <i className='bx bx-user-minus text-xl'></i>
+                                    )}
+                                  </button>
+                                )}
+                                {admin.id === adminUser?.id && (
+                                  <span className="text-xs text-gray-500 italic ml-2">You</span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {admins.length === 0 && (
+                    <div className="text-center py-12 text-gray-500">
+                      <i className='bx bx-user-x text-6xl mb-4'></i>
+                      <p>No admins found. Add your first admin to get started.</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
-
-          {/* Back Button */}
-          <div className="text-center">
-            <Link href="/" className="text-blue-600 hover:text-blue-800 font-semibold">
-              ← Back to Home
-            </Link>
-          </div>
         </div>
-      </div>
-      
-      <Footer />
 
       {/* Toast Notification */}
       {toast.show && (
@@ -2371,13 +3793,22 @@ export default function AdminDashboard() {
               <div className="flex gap-3 pt-4 border-t">
                 <button
                   onClick={handleEditMember}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                  disabled={savingEdit}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Save Changes
+                  {savingEdit ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
                 </button>
                 <button
                   onClick={() => setEditMemberModal(false)}
-                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                  disabled={savingEdit}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
@@ -2407,9 +3838,17 @@ export default function AdminDashboard() {
                   <button
                     key={rank}
                     onClick={() => handleUpgradeMember(rank)}
-                    className="w-full text-left px-4 py-3 border-2 border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition-all"
+                    disabled={upgradingRank}
+                    className="w-full text-left px-4 py-3 border-2 border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {rank.split('_').map((word: string) => word.charAt(0) + word.slice(1).toLowerCase()).join(' ')}
+                    {upgradingRank ? (
+                      <>
+                        <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                        Upgrading...
+                      </>
+                    ) : (
+                      rank.split('_').map((word: string) => word.charAt(0) + word.slice(1).toLowerCase()).join(' ')
+                    )}
                   </button>
                 ))}
               </div>
@@ -2436,13 +3875,22 @@ export default function AdminDashboard() {
               <div className="flex gap-3 pt-4">
                 <button
                   onClick={handleDeleteMember}
-                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-lg transition-all"
+                  disabled={deletingMember}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Delete
+                  {deletingMember ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Deleting...
+                    </>
+                  ) : (
+                    'Delete'
+                  )}
                 </button>
                 <button
                   onClick={() => setDeleteMemberModal(false)}
-                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                  disabled={deletingMember}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
@@ -2525,9 +3973,6 @@ export default function AdminDashboard() {
                     value={financialReportEditForm.monthlyDues}
                     onChange={(e) => {
                       setFinancialReportEditForm({...financialReportEditForm, monthlyDues: e.target.value});
-                      const dues = parseFloat(e.target.value) || 0;
-                      const paid = parseFloat(financialReportEditForm.amountPaid) || 0;
-                      setFinancialReportEditForm(prev => ({...prev, balance: (dues - paid).toString()}));
                     }}
                     step="0.01"
                     className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
@@ -2541,9 +3986,6 @@ export default function AdminDashboard() {
                     value={financialReportEditForm.amountPaid}
                     onChange={(e) => {
                       setFinancialReportEditForm({...financialReportEditForm, amountPaid: e.target.value});
-                      const dues = parseFloat(financialReportEditForm.monthlyDues) || 0;
-                      const paid = parseFloat(e.target.value) || 0;
-                      setFinancialReportEditForm(prev => ({...prev, balance: (dues - paid).toString()}));
                     }}
                     step="0.01"
                     className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
@@ -2551,10 +3993,10 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Balance (₦)</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Amount to Settle (₦)</label>
                   <input
                     type="number"
-                    value={financialReportEditForm.balance}
+                    value={(parseFloat(financialReportEditForm.monthlyDues || '0') - parseFloat(financialReportEditForm.amountPaid || '0')).toString()}
                     disabled
                     className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-50"
                   />
@@ -2585,6 +4027,7 @@ export default function AdminDashboard() {
               <div className="flex gap-3 pt-4">
                 <button
                   onClick={async () => {
+                    setEditingFinancialReport(true);
                     try {
                       const res = await fetch('/api/financial-reports', {
                         method: 'PATCH',
@@ -2606,17 +4049,353 @@ export default function AdminDashboard() {
                       }
                     } catch (error) {
                       showToast('Error updating financial report', 'error');
+                    } finally {
+                      setEditingFinancialReport(false);
                     }
                   }}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                  disabled={editingFinancialReport}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Save Changes
+                  {editingFinancialReport ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
                 </button>
                 <button
                   onClick={() => setEditFinancialReportModal(false)}
-                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                  disabled={editingFinancialReport}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Content Modal */}
+      {showAddContentModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Add {contentForm.section.charAt(0).toUpperCase() + contentForm.section.slice(1)} Content</h2>
+                <button onClick={() => setShowAddContentModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Key (Unique Identifier) *</label>
+                <input
+                  type="text"
+                  value={contentForm.key}
+                  onChange={(e) => setContentForm({...contentForm, key: e.target.value.toLowerCase().replace(/\s+/g, '_')})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="e.g., state_commander, hero_title"
+                />
+                <p className="text-xs text-gray-500 mt-1">Use lowercase with underscores (auto-formatted)</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Title</label>
+                <input
+                  type="text"
+                  value={contentForm.title}
+                  onChange={(e) => setContentForm({...contentForm, title: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Display title"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Content Type *</label>
+                <select
+                  value={contentForm.type}
+                  onChange={(e) => setContentForm({...contentForm, type: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                >
+                  <option value="text">Text</option>
+                  <option value="profile">Profile (with subtitle)</option>
+                  <option value="html">HTML</option>
+                  <option value="image">Image Only</option>
+                  <option value="json">JSON Data</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Content Value *</label>
+                <textarea
+                  value={contentForm.value}
+                  onChange={(e) => setContentForm({...contentForm, value: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  rows={6}
+                  placeholder="For profiles, separate subtitle and description with || (e.g., Position Title||Full description here)"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  {contentForm.type === 'profile' && 'Format: Subtitle||Description'}
+                  {contentForm.type === 'html' && 'Use HTML tags as needed'}
+                  {contentForm.type === 'json' && 'Must be valid JSON'}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Image</label>
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const formData = new FormData();
+                          formData.append('file', file);
+                          try {
+                            const res = await fetch('/api/upload', {
+                              method: 'POST',
+                              body: formData
+                            });
+                            const data = await res.json();
+                            if (data.url) {
+                              setContentForm({...contentForm, imageUrl: data.url});
+                              showToast('Image uploaded successfully', 'success');
+                            }
+                          } catch (error) {
+                            showToast('Error uploading image', 'error');
+                          }
+                        }
+                      }}
+                      className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    />
+                  </div>
+                  <div className="text-center text-gray-600 text-sm">OR</div>
+                  <input
+                    type="text"
+                    value={contentForm.imageUrl}
+                    onChange={(e) => setContentForm({...contentForm, imageUrl: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    placeholder="Enter image URL: /image/example.jpg"
+                  />
+                  {contentForm.imageUrl && (
+                    <div className="relative w-full h-32 border-2 border-gray-200 rounded-lg overflow-hidden">
+                      <Image
+                        src={contentForm.imageUrl}
+                        alt="Preview"
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Display Order</label>
+                <input
+                  type="number"
+                  value={contentForm.order}
+                  onChange={(e) => setContentForm({...contentForm, order: parseInt(e.target.value) || 0})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  min="0"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="isActive"
+                  checked={contentForm.isActive}
+                  onChange={(e) => setContentForm({...contentForm, isActive: e.target.checked})}
+                  className="w-4 h-4"
+                />
+                <label htmlFor="isActive" className="text-sm font-semibold text-gray-700">Active (visible on website)</label>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowAddContentModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveContent}
+                  disabled={savingContent || !contentForm.key || !contentForm.value}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {savingContent ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Saving...
+                    </>
+                  ) : (
+                    'Add Content'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Content Modal */}
+      {showEditContentModal && selectedContent && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-green-600 to-green-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Content</h2>
+                <button onClick={() => setShowEditContentModal(false)} className="text-white hover:bg-green-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Section</label>
+                <input
+                  type="text"
+                  value={contentForm.section}
+                  disabled
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-100 text-gray-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Key</label>
+                <input
+                  type="text"
+                  value={contentForm.key}
+                  disabled
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg bg-gray-100 text-gray-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Title</label>
+                <input
+                  type="text"
+                  value={contentForm.title}
+                  onChange={(e) => setContentForm({...contentForm, title: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  placeholder="Display title"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Content Value *</label>
+                <textarea
+                  value={contentForm.value}
+                  onChange={(e) => setContentForm({...contentForm, value: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  rows={6}
+                  placeholder="Content value"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  {contentForm.type === 'profile' && 'Format: Subtitle||Description'}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Image</label>
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const formData = new FormData();
+                          formData.append('file', file);
+                          try {
+                            const res = await fetch('/api/upload', {
+                              method: 'POST',
+                              body: formData
+                            });
+                            const data = await res.json();
+                            if (data.url) {
+                              setContentForm({...contentForm, imageUrl: data.url});
+                              showToast('Image uploaded successfully', 'success');
+                            }
+                          } catch (error) {
+                            showToast('Error uploading image', 'error');
+                          }
+                        }
+                      }}
+                      className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                    />
+                  </div>
+                  <div className="text-center text-gray-600 text-sm">OR</div>
+                  <input
+                    type="text"
+                    value={contentForm.imageUrl}
+                    onChange={(e) => setContentForm({...contentForm, imageUrl: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                    placeholder="Enter image URL: /image/example.jpg"
+                  />
+                  {contentForm.imageUrl && (
+                    <div className="relative w-full h-32 border-2 border-gray-200 rounded-lg overflow-hidden">
+                      <Image
+                        src={contentForm.imageUrl}
+                        alt="Preview"
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Display Order</label>
+                <input
+                  type="number"
+                  value={contentForm.order}
+                  onChange={(e) => setContentForm({...contentForm, order: parseInt(e.target.value) || 0})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  min="0"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="editIsActive"
+                  checked={contentForm.isActive}
+                  onChange={(e) => setContentForm({...contentForm, isActive: e.target.checked})}
+                  className="w-4 h-4"
+                />
+                <label htmlFor="editIsActive" className="text-sm font-semibold text-gray-700">Active (visible on website)</label>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowEditContentModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveContent}
+                  disabled={savingContent || !contentForm.value}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {savingContent ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Updating...
+                    </>
+                  ) : (
+                    'Update Content'
+                  )}
                 </button>
               </div>
             </div>
@@ -2858,7 +4637,7 @@ export default function AdminDashboard() {
                       return;
                     }
                     try {
-                      const user = JSON.parse(localStorage.getItem('user') || '{}');
+                      const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
                       const res = await fetch('/api/events', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -3188,6 +4967,7 @@ export default function AdminDashboard() {
                   >
                     <option value="">Select Category</option>
                     <option value="Membership Dues">Membership Dues</option>
+                    <option value="Area Command Dues">Area Command Dues</option>
                     <option value="Training Fee">Training Fee</option>
                     <option value="Event Fee">Event Fee</option>
                     <option value="Levy">Levy</option>
@@ -3225,13 +5005,13 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Description *</label>
                 <textarea
                   value={financeForm.description}
                   onChange={(e) => setFinanceForm({...financeForm, description: e.target.value})}
                   rows={2}
                   className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none resize-none"
-                  placeholder="Transaction description"
+                  placeholder="Transaction description (required)"
                 />
               </div>
 
@@ -3296,22 +5076,67 @@ export default function AdminDashboard() {
               <div className="flex gap-3 pt-4">
                 <button
                   onClick={async () => {
-                    if (!financeForm.type || !financeForm.category || !financeForm.amount) {
-                      showToast('Please fill in all required fields', 'error');
+                    console.log('Finance form state:', financeForm);
+                    
+                    // Trim and validate
+                    const trimmedType = financeForm.type?.trim();
+                    const trimmedCategory = financeForm.category?.trim();
+                    const trimmedAmount = financeForm.amount?.toString().trim();
+                    const trimmedDescription = financeForm.description?.trim();
+                    
+                    if (!trimmedType || !trimmedCategory || !trimmedAmount || !trimmedDescription) {
+                      const missing = [];
+                      if (!trimmedType) missing.push('Type');
+                      if (!trimmedCategory) missing.push('Category');
+                      if (!trimmedAmount) missing.push('Amount');
+                      if (!trimmedDescription) missing.push('Description');
+                      
+                      console.error('Validation failed. Missing:', missing);
+                      showToast(`Please fill in all required fields: ${missing.join(', ')}`, 'error');
                       return;
                     }
+                    
+                    const amountValue = parseFloat(trimmedAmount);
+                    if (isNaN(amountValue) || amountValue <= 0) {
+                      console.error('Invalid amount:', trimmedAmount, 'parsed:', amountValue);
+                      showToast('Please enter a valid amount greater than 0', 'error');
+                      return;
+                    }
+                    
                     try {
-                      const user = JSON.parse(localStorage.getItem('user') || '{}');
+                      const adminUserData = JSON.parse(localStorage.getItem('adminUser') || '{}');
+                      if (!adminUserData.fullName && !adminUserData.email) {
+                        showToast('User session expired. Please login again.', 'error');
+                        return;
+                      }
+                      
+                      const financeData = {
+                        type: trimmedType,
+                        category: trimmedCategory,
+                        amount: amountValue,
+                        description: trimmedDescription,
+                        recordedBy: adminUserData.fullName || adminUserData.email || 'Admin',
+                        // Convert empty strings to null for optional fields
+                        payerName: financeForm.payerName?.trim() || null,
+                        areaCommand: financeForm.areaCommand?.trim() || null,
+                        unitCommand: financeForm.unitCommand?.trim() || null,
+                        paymentMethod: financeForm.paymentMethod?.trim() || null,
+                        referenceNumber: financeForm.referenceNumber?.trim() || null
+                      };
+                      
+                      console.log('Submitting finance data:', financeData);
+                      
                       const res = await fetch('/api/finance', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          ...financeForm,
-                          amount: parseFloat(financeForm.amount),
-                          recordedBy: user.fullName
-                        })
+                        body: JSON.stringify(financeData)
                       });
+                      
+                      console.log('Finance API response status:', res.status);
+                      
                       if (res.ok) {
+                        const responseData = await res.json();
+                        console.log('Finance record created:', responseData);
                         showToast('Finance record created successfully', 'success');
                         setShowAddFinanceModal(false);
                         setFinanceForm({
@@ -3328,10 +5153,13 @@ export default function AdminDashboard() {
                         const financeRes = await fetch('/api/finance');
                         setFinanceRecords(await financeRes.json());
                       } else {
-                        showToast('Failed to create finance record', 'error');
+                        const errorData = await res.json();
+                        console.error('Finance API error response:', errorData);
+                        showToast(errorData.error || 'Failed to create finance record', 'error');
                       }
                     } catch (error) {
-                      showToast('Error creating finance record', 'error');
+                      console.error('Exception creating finance record:', error);
+                      showToast('Network error: Unable to create finance record. Please check your connection.', 'error');
                     }
                   }}
                   className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition-all"
@@ -3513,11 +5341,25 @@ export default function AdminDashboard() {
                           description: disciplinaryForm.description,
                           startDate: disciplinaryForm.startDate,
                           endDate: disciplinaryForm.endDate || null,
-                          issuedBy: user.fullName
+                          issuedBy: user.fullName || user.email || 'Admin',
+                          approvedBy: null,
+                          remarks: ''
                         })
                       });
                       
                       if (res.ok) {
+                        // Update user status
+                        const newStatus = 
+                          disciplinaryForm.actionType === 'QUERY' ? 'UNDER_QUERY' :
+                          disciplinaryForm.actionType === 'SUSPENSION' ? 'SUSPENDED' :
+                          disciplinaryForm.actionType === 'DISMISSAL' ? 'DISMISSED' : 
+                          'UNDER_PUNISHMENT';
+                        
+                        await fetch(`/api/users/${disciplinaryForm.userId}`, {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ status: newStatus })
+                        });
                         // Send message to member
                         const messageSubject = `Disciplinary Action: ${disciplinaryForm.actionType}`;
                         const messageContent = `Dear ${selectedMemberForDiscipline?.fullName || 'Member'},\n\n` +
@@ -3585,6 +5427,745 @@ export default function AdminDashboard() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Add Admin Modal */}
+      {showAddAdminModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Add New Admin</h2>
+                <button 
+                  onClick={() => setShowAddAdminModal(false)} 
+                  className="text-white hover:bg-blue-800 p-2 rounded"
+                >
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+                <input
+                  type="text"
+                  value={addAdminForm.fullName}
+                  onChange={(e) => setAddAdminForm({...addAdminForm, fullName: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter full name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+                <input
+                  type="email"
+                  value={addAdminForm.email}
+                  onChange={(e) => setAddAdminForm({...addAdminForm, email: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="admin@mow.com"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Role</label>
+                <select
+                  value={addAdminForm.role}
+                  onChange={(e) => setAddAdminForm({...addAdminForm, role: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                >
+                  <option value="ADMIN">Admin</option>
+                  <option value="STATE_EXECUTIVE">State Executive</option>
+                  <option value="AREA_COMMANDER">Area Commander</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Temporary Password</label>
+                <input
+                  type="password"
+                  value={addAdminForm.tempPassword}
+                  onChange={(e) => setAddAdminForm({...addAdminForm, tempPassword: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter temporary password (min 6 characters)"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  <i className='bx bx-info-circle mr-1'></i>
+                  Admin should change this password after first login
+                </p>
+              </div>
+
+              <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
+                <p className="text-sm text-blue-800 font-medium mb-2">
+                  <i className='bx bx-shield-quarter mr-1'></i>
+                  Admin Privileges:
+                </p>
+                <ul className="text-xs text-blue-700 space-y-1">
+                  <li>• <strong>Admin:</strong> Can manage members, reports, finance, and messages</li>
+                  <li>• <strong>Super Admin:</strong> Full access including admin management</li>
+                </ul>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowAddAdminModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAddAdmin}
+                  disabled={savingAdmin}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {savingAdmin ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Adding...
+                    </>
+                  ) : (
+                    'Add Admin'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Convert Member to Admin Modal */}
+      {showConvertMemberModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col">
+            <div className="bg-gradient-to-r from-green-600 to-green-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Convert Member to Admin</h2>
+                <button 
+                  onClick={() => {
+                    setShowConvertMemberModal(false);
+                    setMemberSearchTerm('');
+                    setSelectedMemberId('');
+                  }} 
+                  className="text-white hover:bg-green-800 p-2 rounded"
+                >
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4 overflow-y-auto">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Search Members</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={memberSearchTerm}
+                    onChange={(e) => setMemberSearchTerm(e.target.value)}
+                    placeholder="Search by name, email, or membership ID..."
+                    className="w-full px-4 py-2 pl-10 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                  />
+                  <i className='bx bx-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400'></i>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Select Member</label>
+                <div className="border-2 border-gray-200 rounded-lg max-h-64 overflow-y-auto">
+                  {availableMembers
+                    .filter(member => 
+                      memberSearchTerm === '' || 
+                      member.fullName.toLowerCase().includes(memberSearchTerm.toLowerCase()) ||
+                      member.email.toLowerCase().includes(memberSearchTerm.toLowerCase()) ||
+                      (member.id && member.id.toLowerCase().includes(memberSearchTerm.toLowerCase()))
+                    )
+                    .map((member) => (
+                      <div
+                        key={member.id}
+                        onClick={() => setSelectedMemberId(member.id)}
+                        className={`p-4 border-b border-gray-200 cursor-pointer hover:bg-green-50 transition-colors ${
+                          selectedMemberId === member.id ? 'bg-green-100 border-l-4 border-l-green-600' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold ${
+                            selectedMemberId === member.id ? 'bg-green-600' : 'bg-gray-400'
+                          }`}>
+                            {member.fullName.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-semibold text-gray-800">{member.fullName}</div>
+                            <div className="text-sm text-gray-600">{member.email}</div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {member.rankDisplay} • {member.areaCommand} • {member.unitCommand}
+                            </div>
+                          </div>
+                          {selectedMemberId === member.id && (
+                            <i className='bx bx-check-circle text-2xl text-green-600'></i>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  {availableMembers.filter(member => 
+                    memberSearchTerm === '' || 
+                    member.fullName.toLowerCase().includes(memberSearchTerm.toLowerCase()) ||
+                    member.email.toLowerCase().includes(memberSearchTerm.toLowerCase()) ||
+                    (member.id && member.id.toLowerCase().includes(memberSearchTerm.toLowerCase()))
+                  ).length === 0 && (
+                    <div className="p-8 text-center text-gray-500">
+                      <i className='bx bx-search-alt text-5xl mb-2'></i>
+                      <p>No members found matching "{memberSearchTerm}"</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Admin Role</label>
+                <select
+                  value={convertRole}
+                  onChange={(e) => setConvertRole(e.target.value)}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
+                >
+                  <option value="ADMIN">Admin</option>
+                  <option value="STATE_EXECUTIVE">State Executive</option>
+                  <option value="AREA_COMMANDER">Area Commander</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
+                </select>
+              </div>
+
+              <div className="bg-green-50 border-2 border-green-200 rounded-lg p-4">
+                <p className="text-sm text-green-800 font-medium mb-2">
+                  <i className='bx bx-info-circle mr-1'></i>
+                  What happens when you convert?
+                </p>
+                <ul className="text-xs text-green-700 space-y-1">
+                  <li>• Member's role will be changed to {convertRole}</li>
+                  <li>• They will gain admin access immediately</li>
+                  <li>• They can login at /admin/login</li>
+                  <li>• No password change needed</li>
+                </ul>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowConvertMemberModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConvertMemberToAdmin}
+                  disabled={convertingMember || !selectedMemberId}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {convertingMember ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Converting...
+                    </>
+                  ) : (
+                    'Convert to Admin'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Admin Modal */}
+      {showEditAdminModal && selectedAdmin && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Admin</h2>
+                <button 
+                  onClick={() => setShowEditAdminModal(false)} 
+                  className="text-white hover:bg-blue-800 p-2 rounded"
+                >
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+                <input
+                  type="text"
+                  value={editAdminForm.fullName}
+                  onChange={(e) => setEditAdminForm({...editAdminForm, fullName: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter full name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+                <input
+                  type="email"
+                  value={editAdminForm.email}
+                  onChange={(e) => setEditAdminForm({...editAdminForm, email: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="admin@mow.com"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Role</label>
+                <select
+                  value={editAdminForm.role}
+                  onChange={(e) => setEditAdminForm({...editAdminForm, role: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  disabled={selectedAdmin.id === adminUser?.id}
+                >
+                  <option value="ADMIN">Admin</option>
+                  <option value="STATE_EXECUTIVE">State Executive</option>
+                  <option value="AREA_COMMANDER">Area Commander</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
+                </select>
+                {selectedAdmin.id === adminUser?.id && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    <i className='bx bx-info-circle mr-1'></i>
+                    You cannot change your own role
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowEditAdminModal(false)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveEditAdmin}
+                  disabled={savingAdmin}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold disabled:opacity-50"
+                >
+                  {savingAdmin ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Disciplinary Action Modal */}
+      {showEditDisciplinaryModal && selectedDisciplinaryAction && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-orange-600 to-orange-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Disciplinary Action</h2>
+                <button onClick={() => setShowEditDisciplinaryModal(false)} className="text-white hover:bg-orange-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Action Type *</label>
+                <select
+                  value={editDisciplinaryForm.actionType}
+                  onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, actionType: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                >
+                  <option value="QUERY">Query</option>
+                  <option value="WARNING">Warning</option>
+                  <option value="SUSPENSION">Suspension</option>
+                  <option value="PUNISHMENT">Punishment</option>
+                  <option value="DISMISSAL">Dismissal</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Offense *</label>
+                <input
+                  type="text"
+                  value={editDisciplinaryForm.offense}
+                  onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, offense: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                  placeholder="Enter offense"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+                <textarea
+                  value={editDisciplinaryForm.description}
+                  onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, description: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                  rows={3}
+                  placeholder="Detailed description of the offense"
+                ></textarea>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Start Date *</label>
+                  <input
+                    type="date"
+                    value={editDisciplinaryForm.startDate}
+                    onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, startDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">End Date (Optional)</label>
+                  <input
+                    type="date"
+                    value={editDisciplinaryForm.endDate}
+                    onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, endDate: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Issued By</label>
+                  <input
+                    type="text"
+                    value={editDisciplinaryForm.issuedBy}
+                    onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, issuedBy: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                    placeholder="Name of issuing authority"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Approved By</label>
+                  <input
+                    type="text"
+                    value={editDisciplinaryForm.approvedBy}
+                    onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, approvedBy: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                    placeholder="Name of approving authority"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Remarks</label>
+                <textarea
+                  value={editDisciplinaryForm.remarks}
+                  onChange={(e) => setEditDisciplinaryForm({...editDisciplinaryForm, remarks: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-orange-500 outline-none"
+                  rows={2}
+                  placeholder="Additional remarks or notes"
+                ></textarea>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={async () => {
+                    if (!editDisciplinaryForm.actionType || !editDisciplinaryForm.offense || !editDisciplinaryForm.startDate) {
+                      showToast('Please fill in all required fields', 'error');
+                      return;
+                    }
+                    try {
+                      const updateData: any = {
+                        id: selectedDisciplinaryAction.id,
+                        actionType: editDisciplinaryForm.actionType,
+                        offense: editDisciplinaryForm.offense,
+                        description: editDisciplinaryForm.description,
+                        startDate: editDisciplinaryForm.startDate,
+                        endDate: editDisciplinaryForm.endDate || null,
+                        issuedBy: editDisciplinaryForm.issuedBy,
+                        approvedBy: editDisciplinaryForm.approvedBy,
+                        remarks: editDisciplinaryForm.remarks
+                      };
+
+                      const res = await fetch('/api/disciplinary', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updateData)
+                      });
+
+                      if (res.ok) {
+                        showToast('Disciplinary action updated successfully', 'success');
+                        setShowEditDisciplinaryModal(false);
+                        const disciplinaryRes = await fetch('/api/disciplinary');
+                        setDisciplinaryActions(await disciplinaryRes.json());
+                      } else {
+                        showToast('Error updating disciplinary action', 'error');
+                      }
+                    } catch (error) {
+                      showToast('Error updating disciplinary action', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Update Action
+                </button>
+                <button
+                  onClick={() => setShowEditDisciplinaryModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Attendance Record Modal */}
+      {showEditAttendanceModal && selectedAttendanceRecord && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Attendance Record</h2>
+                <button onClick={() => setShowEditAttendanceModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
+                <p className="text-sm text-gray-600">Editing attendance for:</p>
+                <p className="text-lg font-bold text-gray-900">{selectedAttendanceRecord.memberName}</p>
+                <p className="text-sm text-gray-600">{selectedAttendanceRecord.user?.membershipId}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Attendance Status *</label>
+                <select
+                  value={editAttendanceForm.status}
+                  onChange={(e) => setEditAttendanceForm({...editAttendanceForm, status: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                >
+                  <option value="PRESENT">Present</option>
+                  <option value="ABSENT">Absent</option>
+                  <option value="LATE">Late</option>
+                  <option value="EXCUSED">Excused</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Meeting Type *</label>
+                <select
+                  value={editAttendanceForm.meetingType}
+                  onChange={(e) => setEditAttendanceForm({...editAttendanceForm, meetingType: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                >
+                  <option value="GENERAL">General Meeting</option>
+                  <option value="UNIT">Unit Meeting</option>
+                  <option value="AREA">Area Meeting</option>
+                  <option value="EXECUTIVE">Executive Meeting</option>
+                  <option value="TRAINING">Training</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Meeting Date *</label>
+                <input
+                  type="date"
+                  value={editAttendanceForm.meetingDate}
+                  onChange={(e) => setEditAttendanceForm({...editAttendanceForm, meetingDate: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Remarks</label>
+                <textarea
+                  value={editAttendanceForm.remarks}
+                  onChange={(e) => setEditAttendanceForm({...editAttendanceForm, remarks: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  rows={3}
+                  placeholder="Additional notes or comments"
+                ></textarea>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={async () => {
+                    if (!editAttendanceForm.status || !editAttendanceForm.meetingType || !editAttendanceForm.meetingDate) {
+                      showToast('Please fill in all required fields', 'error');
+                      return;
+                    }
+                    try {
+                      const updateData = {
+                        id: selectedAttendanceRecord.id,
+                        status: editAttendanceForm.status,
+                        meetingType: editAttendanceForm.meetingType,
+                        meetingDate: editAttendanceForm.meetingDate,
+                        remarks: editAttendanceForm.remarks
+                      };
+
+                      const res = await fetch('/api/attendance-records', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updateData)
+                      });
+
+                      if (res.ok) {
+                        showToast('Attendance record updated successfully', 'success');
+                        setShowEditAttendanceModal(false);
+                        const attendanceRes = await fetch('/api/attendance-records');
+                        setAttendanceRecords(await attendanceRes.json());
+                      } else {
+                        showToast('Error updating attendance record', 'error');
+                      }
+                    } catch (error) {
+                      showToast('Error updating attendance record', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Update Record
+                </button>
+                <button
+                  onClick={() => setShowEditAttendanceModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Message Modal */}
+      {showEditMessageModal && selectedMessage && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Message</h2>
+                <button 
+                  onClick={() => setShowEditMessageModal(false)} 
+                  className="text-white hover:bg-blue-800 p-2 rounded"
+                >
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Title</label>
+                <input
+                  type="text"
+                  value={editMessageForm.title}
+                  onChange={(e) => setEditMessageForm({...editMessageForm, title: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Message title (optional)"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Content *</label>
+                <textarea
+                  value={editMessageForm.content}
+                  onChange={(e) => setEditMessageForm({...editMessageForm, content: e.target.value})}
+                  rows={6}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none resize-none"
+                  placeholder="Enter your message here..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Type</label>
+                  <select
+                    value={editMessageForm.type}
+                    onChange={(e) => setEditMessageForm({...editMessageForm, type: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  >
+                    <option value="GENERAL">General</option>
+                    <option value="ANNOUNCEMENT">Announcement</option>
+                    <option value="ALERT">Alert</option>
+                    <option value="REMINDER">Reminder</option>
+                    <option value="DISCIPLINARY">Disciplinary</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Priority</label>
+                  <select
+                    value={editMessageForm.priority}
+                    onChange={(e) => setEditMessageForm({...editMessageForm, priority: e.target.value})}
+                    className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  >
+                    <option value="NORMAL">Normal</option>
+                    <option value="HIGH">High</option>
+                    <option value="URGENT">Urgent</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={async () => {
+                    if (!editMessageForm.content) {
+                      showToast('Content is required', 'error');
+                      return;
+                    }
+                    try {
+                      const res = await fetch('/api/messages', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          id: selectedMessage.id,
+                          title: editMessageForm.title,
+                          content: editMessageForm.content,
+                          type: editMessageForm.type,
+                          priority: editMessageForm.priority
+                        })
+                      });
+                      if (res.ok) {
+                        showToast('Message updated successfully', 'success');
+                        setShowEditMessageModal(false);
+                        const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
+                        const messagesRes = await fetch(`/api/messages?userId=${user.id}`);
+                        const data = await messagesRes.json();
+                        setMessages(data.messages || []);
+                      } else {
+                        showToast('Error updating message', 'error');
+                      }
+                    } catch (error) {
+                      showToast('Error updating message', 'error');
+                    }
+                  }}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Update Message
+                </button>
+                <button
+                  onClick={() => setShowEditMessageModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${
+          toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'
+        } text-white flex items-center gap-2`}>
+          <i className={`bx ${toast.type === 'success' ? 'bx-check-circle' : 'bx-error-circle'} text-xl`}></i>
+          {toast.message}
         </div>
       )}
     </div>

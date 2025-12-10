@@ -142,20 +142,45 @@ export default function FinancialReportForm() {
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  // Complete list of all area commands (33 LGAs in Oyo State)
-  const predefinedAreaCommands = [
-    'AFIJIO', 'AKINYELE', 'ATIBA', 'ATISBO', 'EGBEDA', 'IBADAN NORTH',
-    'IBADAN NORTH EAST', 'IBADAN NORTH WEST', 'IBADAN SOUTH EAST',
-    'IBADAN SOUTH WEST', 'IBARAPA CENTRAL', 'IBARAPA EAST', 'IBARAPA NORTH',
-    'IDO', 'IREPO', 'ISEYIN', 'ITESIWAJU', 'IWAJOWA', 'KAJOLA', 'LAGELU',
-    'OGBOMOSHO NORTH', 'OGBOMOSHO SOUTH', 'OGO-OLUWA', 'OLORUNSOGO',
-    'OLUYOLE', 'ONA-ARA', 'ORELOPE', 'ORI-IRE', 'OYO EAST', 'OYO WEST',
-    'SAKI EAST', 'SAKI WEST', 'SURULERE'
-  ];
-  const memberAreaCommands = Array.from(new Set(members.map(m => m.areaCommand).filter(Boolean)));
-  const areaCommands = Array.from(new Set([...predefinedAreaCommands, ...memberAreaCommands])).sort();
-  
-  const unitCommands = Array.from(new Set(members.map(m => m.unitCommand?.name).filter(Boolean)));
+  // Area Commands matching the admin page data structure
+  const areaCommandsData: Record<string, string[]> = {
+    "AFIJIO": ["Orogun", "Ajibode", "Sasa", "Ojoo", "Akingbile", "Moniya", "Otun"],
+    "AKINYELE": ["Orogun", "Ajibode", "Sasa", "Ojoo", "Akingbile", "Moniya", "Otun"],
+    "ATIBA": ["ISALE-OYO Unit", "EMMANUEL ALAYANDE UNIVERSIT OF EDUCATION Unit", "SAABO Unit", "F.G.G.C Unit"],
+    "ATISBO": ["ISALE-OYO Unit", "EMMANUEL ALAYANDE UNIVERSIT OF EDUCATION Unit", "SAABO Unit", "F.G.G.C Unit"],
+    "EGBEDA": ["Olode Unit", "Gbagi Unit", "Badeku Unit", "Ogungbade Unit", "Macc Unit"],
+    "IBADAN NORTH": ["MOKOLA Unit", "ORITA-MEFA Unit", "ALARO Unit", "IJOKODO Unit", "AGBOWO Unit", "ASHI Unit", "G.R.A. Unit", "SABO Unit", "SANGO Unit", "BODIJA Unit"],
+    "IBADAN NORTH EAST": ["IWOROAD Unit", "OREMEJI Unit", "AGUGU Unit"],
+    "IBADAN NORTH WEST": ["Eleyele Central Command", "Onireke Command", "Federal Cooperative Command", "Federal Forestry Command", "Hygiene Command"],
+    "IBADAN SOUTH EAST": ["AJET COMMAND", "ICA COMMAND", "KUDETI COMMAND", "MOLETE COMMAND", "ODINJO COMMAND", "ONIYERE COMMAND", "OSUNGBADE COMMAND"],
+    "IBADAN SOUTH WEST": ["Ring Road Unit", "Challenge Unit", "Aleshinloye Unit", "Oke-Ado Unit"],
+    "IBARAPA CENTRAL": ["IFELOJU", "BABA ASO", "IBEREKODO", "OKE ISERIN", "IGBOORA CENTRAL", "OKE ODO", "IDERE", "EJIWERE"],
+    "IBARAPA EAST": ["Eruwa Central", "Eruwa North", "Eruwa South", "Lanlate"],
+    "IBARAPA NORTH": ["Ayete", "Igangan", "Tapa", "Idere"],
+    "IDO": ["Apata Unit", "Omi-Adio Unit", "Bembo Unit", "Ido Unit", "Apete Unit", "Orisun Unit", "Bako Unit", "Owode Unit", "Idisin Unit"],
+    "IREPO": ["Kisi Central", "Kisi North", "Kisi South", "Kisi East"],
+    "ISEYIN": ["ADO AWA", "EBEDI", "OSOOGUN"],
+    "ITESIWAJU": ["BABAODE", "IPAPO", "OKAKA", "OTU"],
+    "IWAJOWA": ["IGANNA", "ILERO", "ISEMI-ILE", "IWERE-ILE", "SURPRISE"],
+    "KAJOLA": ["IGANNA", "ILERO", "ISEMI-ILE", "IWERE-ILE", "SURPRISE"],
+    "LAGELU": ["ADELEYE COMMAND", "AGRIC COMMAND", "IKUMAPAYI COMMAND", "KUTE COMMAND", "MONATAN COMMAND", "OLORUNDA COMMAND"],
+    "OGBOMOSHO NORTH": ["Aaje Unit", "Best Legacy", "Lautech", "Oke-Owode Unit", "Ori-oke Unit", "Orita-naira Unit"],
+    "OGBOMOSHO SOUTH": ["Takie Unit", "Isale General Unit", "Caretaker Unit", "Masifa Unit"],
+    "OGO-OLUWA": ["Ajawa Unit", "Idewure Unit", "Lagbedu Unit", "Obada Unit"],
+    "OLORUNSOGO": ["Igbeti Central", "Igbeti North", "Igbeti South", "Igbeti West"],
+    "OLUYOLE": ["ABAAFA UNIT", "CHALLENGE UNIT", "MUSLIM UNIT", "OLUNDE UNIT", "SANYO UNIT", "TMM UNIT"],
+    "ONA-ARA": ["Afcas Command", "Bioku Araba Command", "Idiroco Command", "Moga Command", "Ogbere Oloba Command", "Olounsogo Command"],
+    "ORELOPE": ["Igboho Central", "Igboho North", "Igboho South", "Igboho East"],
+    "ORI-IRE": ["Okeho Central", "Okeho North", "Okeho South", "Okeho West"],
+    "OYO EAST": ["DAY STAR Unit", "DURBA Unit", "GTC Unit", "OBA ADEYEMI Unit", "PEACE Unit"],
+    "OYO WEST": ["Emmanuel Alayande Model Unit", "Fasola Unit", "Isokun Unit", "Ladigbolu Unit", "Opapa Unit", "Oyo-Central Unit"],
+    "SAKI EAST": ["16hill - Ogboroo", "Agbonle", "Alamodu", "Oje-owode", "Sepeteri"],
+    "SAKI WEST": ["Ajegunle Unit", "Alade Unit", "Asabari Unit", "Challenge Unit", "Down-hill Unit", "Tops Unit"],
+    "SURULERE": ["Gambari Unit Command", "Iresapa Command", "Oko Command"],
+  };
+
+  const areaCommands = Object.keys(areaCommandsData).sort();
+  const unitCommands = formData.areaCommand ? areaCommandsData[formData.areaCommand] || [] : [];
 
   return (
     <div className="bg-white min-h-screen">
@@ -248,7 +273,9 @@ export default function FinancialReportForm() {
                   </label>
                   <select
                     value={formData.areaCommand}
-                    onChange={(e) => setFormData({ ...formData, areaCommand: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, areaCommand: e.target.value, unitCommand: '' });
+                    }}
                     required
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
                   >
@@ -267,9 +294,10 @@ export default function FinancialReportForm() {
                     value={formData.unitCommand}
                     onChange={(e) => setFormData({ ...formData, unitCommand: e.target.value })}
                     required
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    disabled={!formData.areaCommand}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
                   >
-                    <option value="">-- Select Unit Command --</option>
+                    <option value="">{formData.areaCommand ? '-- Select Unit Command --' : 'Select Area First'}</option>
                     {unitCommands.map(unit => (
                       <option key={unit} value={unit}>{unit}</option>
                     ))}

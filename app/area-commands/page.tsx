@@ -1,3 +1,6 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
@@ -35,7 +38,7 @@ const areaCommanders = [
   {
     name: "ATISBO",
     commander: "DSM ",
-    image: "/image/",
+    image: "/image/mow1.png",
     units: ["ISALE-OYO Unit", "EMMANUEL ALAYANDE UNIVERSIT OF EDUCATION Unit", "SAABO Unit", "F.G.G.C Unit"],
   },
   {
@@ -52,8 +55,8 @@ const areaCommanders = [
   },
   {
     name: "IBADAN NORTH EAST AREA COMMAND",
-    commander: "DSM OLAOLUWA.",
-    image: "/image/ibadan northeast.jpg",
+    commander: "DSM AKINWANDE OLAOLUWA.",
+    image: "/image/mow1.png",
     units: ["IWOROAD Unit", "OREMEJI Unit", "AGUGU Unit", "OLUBADAN UNIT", "AAUA UNIT"],
   },
   {
@@ -65,10 +68,15 @@ const areaCommanders = [
   {
     name: "IBADAN SOUTH EAST AREA COMMAND",
     commander: "DSM TIJANI ABDULAFEEZ OLAREWAJU",
-    image: "/image/ibadansoutheast.jpg",
+    image: "/image/southeast.jpeg",
     units: ["AJET COMMAND", "ICA COMMAND", "KUDETI COMMAND", "MOLETE COMMAND", "ODINJO COMMAND", "ONIYERE COMMAND", "OSUNGBADE COMMAND"],
   },
-
+ {
+    name: "IBADAN SOUTH WEST AREA COMMAND",
+    commander: "DSM ",
+    image: "/image/southwest.jpeg",
+    units: ["UMC Unit", "Liberty Unit", "Ring Road Unit", "Odo Ona Unit", "Oke Ado Unit",  "Oke Bola Unit","Lebanon Unit", "Oluyole Unit"],
+},
   {
     name: "IBARAPA NORTH AREA COMMAND",
     commander: "DSM ADEDOKUN AANU BABATUNDE ",
@@ -115,7 +123,7 @@ const areaCommanders = [
   {
     name: "OGBOMOSO NORTH AREA COMMAND",
     commander: "DSM Ademola Oluwafemi",
-    image: "/image/",
+    image: "/image/mow1.png",
     units: ["Aaje Unit", "Best Legacy", "Lautech", "Oke-Owode Unit", "Ori-oke Unit", "Orita-naira Unit"],
   },
   {
@@ -145,7 +153,7 @@ const areaCommanders = [
   {
     name: "OYO WEST AREA COMMAND",
     commander: "Yusuff Musa Kehinde",
-    image: "/image/",
+    image: "/image/mow1.png",
     units: ["Emmanuel Alayande Model Unit", "Fasola Unit", "Isokun Unit", "Ladigbolu Unit", "Opapa Unit", "Oyo-Central Unit"],
   },
   {
@@ -169,8 +177,87 @@ const areaCommanders = [
 ];
 
 export default function AreaCommands() {
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [commanders, setCommanders] = useState(areaCommanders);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    commander: "",
+    role: "",
+    image: "",
+    units: [] as string[]
+  });
+  const [newUnit, setNewUnit] = useState("");
+  const [toast, setToast] = useState<{show: boolean, message: string, type: 'success' | 'error'}>({show: false, message: '', type: 'success'});
+
+  useEffect(() => {
+    const user = localStorage.getItem('user');
+    if (user) {
+      const userData = JSON.parse(user);
+      setIsAdmin(userData.role === 'ADMIN' || userData.role === 'SUPER_ADMIN');
+    }
+  }, []);
+
+  const showToast = (message: string, type: 'success' | 'error') => {
+    setToast({show: true, message, type});
+    setTimeout(() => setToast({show: false, message: '', type: 'success'}), 3000);
+  };
+
+  const handleEdit = (index: number) => {
+    setEditingIndex(index);
+    setEditForm({
+      name: commanders[index].name,
+      commander: commanders[index].commander,
+      role: commanders[index].role || "Area Commander",
+      image: commanders[index].image,
+      units: [...commanders[index].units]
+    });
+    setEditMode(true);
+  };
+
+  const handleSave = () => {
+    if (editingIndex !== null) {
+      const updated = [...commanders];
+      updated[editingIndex] = {
+        ...updated[editingIndex],
+        ...editForm
+      };
+      setCommanders(updated);
+      showToast('Area command updated successfully', 'success');
+      setEditMode(false);
+      setEditingIndex(null);
+    }
+  };
+
+  const handleAddUnit = () => {
+    if (newUnit.trim()) {
+      setEditForm({
+        ...editForm,
+        units: [...editForm.units, newUnit.trim()]
+      });
+      setNewUnit("");
+    }
+  };
+
+  const handleRemoveUnit = (unitIndex: number) => {
+    setEditForm({
+      ...editForm,
+      units: editForm.units.filter((_, i) => i !== unitIndex)
+    });
+  };
+
   return (
     <div className="bg-white min-h-screen">
+      {/* Toast Notification */}
+      {toast.show && (
+        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg ${
+          toast.type === 'success' ? 'bg-green-500' : 'bg-red-500'
+        } text-white font-semibold`}>
+          {toast.message}
+        </div>
+      )}
+
       {/* Logo Header */}
       <div className="logo">
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
@@ -226,8 +313,18 @@ export default function AreaCommands() {
         <div className="bg-gradient-to-br from-white to-blue-50 p-8 rounded-2xl shadow-xl max-w-6xl mx-auto border-2 border-blue-100">
         <h2 className="text-2xl font-bold mb-8 text-blue-900">Area Commanders and Units</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {areaCommanders.map((area, index) => (
+          {commanders.map((area, index) => (
             <div key={index} className="bg-white rounded-xl shadow-lg p-6 border-2 border-blue-100 hover:border-blue-400 transition-all hover:shadow-2xl transform hover:-translate-y-1">
+              {isAdmin && (
+                <div className="flex justify-end mb-2">
+                  <button
+                    onClick={() => handleEdit(index)}
+                    className="text-blue-600 hover:text-blue-800 font-semibold text-sm"
+                  >
+                    <i className='bx bx-edit text-xl'></i> Edit
+                  </button>
+                </div>
+              )}
               <div className="flex flex-col items-center mb-4">
                 <div className="relative w-40 h-40 mb-4">
                   <Image
@@ -261,6 +358,123 @@ export default function AreaCommands() {
         </div>
       </div>
       </div>
+
+      {/* Edit Modal */}
+      {editMode && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Edit Area Command</h2>
+                <button 
+                  onClick={() => {
+                    setEditMode(false);
+                    setEditingIndex(null);
+                  }} 
+                  className="text-white hover:bg-blue-800 p-2 rounded"
+                >
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Area Command Name</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({...editForm, name: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Commander Name</label>
+                <input
+                  type="text"
+                  value={editForm.commander}
+                  onChange={(e) => setEditForm({...editForm, commander: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Role/Title</label>
+                <input
+                  type="text"
+                  value={editForm.role}
+                  onChange={(e) => setEditForm({...editForm, role: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="e.g., Area Commander, Area Commandant"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Image URL</label>
+                <input
+                  type="text"
+                  value={editForm.image}
+                  onChange={(e) => setEditForm({...editForm, image: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="/image/..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Unit Commands</label>
+                <div className="flex gap-2 mb-2">
+                  <input
+                    type="text"
+                    value={newUnit}
+                    onChange={(e) => setNewUnit(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleAddUnit()}
+                    className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                    placeholder="Add new unit..."
+                  />
+                  <button
+                    onClick={handleAddUnit}
+                    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-semibold"
+                  >
+                    <i className='bx bx-plus'></i> Add
+                  </button>
+                </div>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {editForm.units.map((unit, idx) => (
+                    <div key={idx} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                      <span className="text-sm text-gray-700">{unit}</span>
+                      <button
+                        onClick={() => handleRemoveUnit(idx)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        <i className='bx bx-trash'></i>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={handleSave}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
+                >
+                  Save Changes
+                </button>
+                <button
+                  onClick={() => {
+                    setEditMode(false);
+                    setEditingIndex(null);
+                  }}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold py-3 rounded-lg transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       
       <Footer />
     </div>

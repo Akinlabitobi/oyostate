@@ -14,7 +14,7 @@ const areaCommandsData: { [key: string]: string[] } = {
   "ATISBO": ["ISALE-OYO Unit", "EMMANUEL ALAYANDE UNIVERSIT OF EDUCATION Unit", "SAABO Unit", "F.G.G.C Unit"],
   "EGBEDA": ["Olode Unit", "Gbagi Unit", "Badeku Unit", "Ogungbade Unit", "Macc Unit"],
   "IBADAN NORTH": ["MOKOLA Unit", "ORITA-MEFA Unit", "ALARO Unit", "IJOKODO Unit", "AGBOWO Unit", "ASHI Unit", "G.R.A. Unit", "SABO Unit", "SANGO Unit", "BODIJA Unit"],
-  "IBADAN NORTH EAST": ["IWOROAD Unit", "OREMEJI Unit", "AGUGU Unit"],
+  "IBADAN NORTH EAST": ["IWOROAD Unit", "OREMEJI Unit", "AGUGU Unit", "OLUBADAN UNIT", "AAUA UNIT"],
   "IBADAN NORTH WEST": ["Eleyele Central Command", "Onireke Command", "Federal Cooperative Command", "Federal Forestry Command", "Hygiene Command"],
   "IBADAN SOUTH EAST": ["AJET COMMAND", "ICA COMMAND", "KUDETI COMMAND", "MOLETE COMMAND", "ODINJO COMMAND", "ONIYERE COMMAND", "OSUNGBADE COMMAND"],
   "IBADAN SOUTH WEST": ["Ring Road Unit", "Challenge Unit", "Aleshinloye Unit", "Oke-Ado Unit"],
@@ -489,7 +489,6 @@ export default function SignUp() {
                       <option value="ASSISTANT_SUPERINTENDENT_I">Assistant Superintendent I</option>
                       <option value="DEPUTY_SUPERINTENDENT">Deputy Superintendent</option>
                       <option value="SUPERINTENDENT">Superintendent</option>
-                      <option value="ASSISTANT_SUPERINTENDENT">Assistant Superintendent of Man O&apos; War</option>
                       <option value="CHIEF_SUPERINTENDENT">Chief Superintendent of Man O&apos; War</option>
                       <option value="ASSISTANT_MOW_COMMANDER">Assistant Man O&apos; War Commander</option>
                       <option value="DEPUTY_MOW_COMMANDER">Deputy Man O&apos; War Commander</option>

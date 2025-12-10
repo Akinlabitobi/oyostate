@@ -4,19 +4,46 @@ import prisma from '@/lib/prisma';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    console.log('Received report submission:', body);
+    
     const { userId, reportType, title, description, location, date, participants, attachments } = body;
 
+    // Validate required fields
+    if (!userId || !reportType || !title || !description || !location || !date) {
+      const missing = [];
+      if (!userId) missing.push('userId');
+      if (!reportType) missing.push('reportType');
+      if (!title) missing.push('title');
+      if (!description) missing.push('description');
+      if (!location) missing.push('location');
+      if (!date) missing.push('date');
+      
+      console.error('Missing required fields:', missing);
+      return NextResponse.json(
+        { error: `Missing required fields: ${missing.join(', ')}` },
+        { status: 400 }
+      );
+    }
+
+    const reportData: any = {
+      userId,
+      reportType,
+      title,
+      description,
+      location,
+      date: new Date(date),
+      attachments: attachments || [],
+    };
+
+    // Only add participants if provided and valid
+    if (participants && participants.toString().trim() !== '') {
+      reportData.participants = parseInt(participants.toString());
+    }
+
+    console.log('Creating report with data:', reportData);
+
     const report = await prisma.report.create({
-      data: {
-        userId,
-        reportType,
-        title,
-        description,
-        location,
-        date: new Date(date),
-        participants: participants ? parseInt(participants) : undefined,
-        attachments: attachments || [],
-      },
+      data: reportData,
       include: {
         user: {
           select: {
@@ -27,6 +54,8 @@ export async function POST(request: Request) {
         },
       },
     });
+
+    console.log('Report created successfully:', report.id);
 
     // Log activity
     await prisma.activity.create({
@@ -41,10 +70,11 @@ export async function POST(request: Request) {
       { message: 'Report submitted successfully', report },
       { status: 201 }
     );
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error creating report:', error);
+    console.error('Error details:', error.message, error.stack);
     return NextResponse.json(
-      { error: 'Failed to create report' },
+      { error: `Failed to create report: ${error.message}` },
       { status: 500 }
     );
   }

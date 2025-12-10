@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -17,12 +17,101 @@ export default function Report() {
   });
 
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [userId, setUserId] = useState<string>('');
+  const [error, setError] = useState<string>('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      const user = JSON.parse(storedUser);
+      setUserId(user.id);
+      
+      // Check if user has a position
+      if (!user.position || user.position.trim() === '') {
+        window.location.href = '/profile';
+      }
+    } else {
+      window.location.href = '/login';
+    }
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Report submitted:", formData);
-    setIsSubmitted(true);
-    setTimeout(() => setIsSubmitted(false), 3000);
+    setError('');
+    setIsSubmitting(true);
+
+    // Validate userId
+    if (!userId) {
+      setError('User session expired. Please log in again.');
+      setIsSubmitting(false);
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 2000);
+      return;
+    }
+
+    console.log('Submitting report with data:', {
+      userId,
+      reportType: formData.reportType,
+      title: formData.title,
+      description: formData.description,
+      location: formData.location,
+      date: formData.date,
+      participants: formData.participants
+    });
+
+    try {
+      const reportData: any = {
+        userId,
+        reportType: formData.reportType,
+        title: formData.title,
+        description: formData.description,
+        location: formData.location,
+        date: formData.date,
+        attachments: []
+      };
+
+      // Only include participants if it's not empty
+      if (formData.participants && formData.participants.trim() !== '') {
+        reportData.participants = formData.participants;
+      }
+
+      const response = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reportData)
+      });
+
+      const responseData = await response.json();
+      console.log('Report API response:', responseData);
+
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Failed to submit report');
+      }
+
+      setIsSubmitted(true);
+      setFormData({
+        reportType: "",
+        title: "",
+        description: "",
+        location: "",
+        date: "",
+        participants: "",
+        attachments: null,
+      });
+      
+      setTimeout(() => {
+        setIsSubmitted(false);
+        window.location.href = '/profile';
+      }, 2000);
+    } catch (err: any) {
+      const errorMessage = err.message || 'Failed to submit report. Please try again.';
+      setError(errorMessage);
+      console.error('Error submitting report:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -60,6 +149,13 @@ export default function Report() {
             </div>
           )}
 
+          {/* Error Message */}
+          {error && (
+            <div className="bg-red-500 text-white p-4 rounded-lg mb-6 shadow-lg">
+              <p className="font-semibold text-center">✗ {error}</p>
+            </div>
+          )}
+
           <div className="bg-white rounded-2xl shadow-2xl p-8 border-2 border-blue-100">
             <div className="text-center mb-8">
               <div className="inline-block bg-blue-100 p-4 rounded-full mb-4">
@@ -84,12 +180,12 @@ export default function Report() {
                   className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
                 >
                   <option value="">Select Report Type</option>
-                  <option value="monthly">Monthly Activity Report</option>
-                  <option value="training">Training Session Report</option>
-                  <option value="community">Community Service Report</option>
-                  <option value="event">Event Participation Report</option>
-                  <option value="incident">Incident Report</option>
-                  <option value="other">Other</option>
+                  <option value="MONTHLY">Monthly Activity Report</option>
+                  <option value="TRAINING">Training Session Report</option>
+                  <option value="COMMUNITY">Community Service Report</option>
+                  <option value="EVENT">Event Participation Report</option>
+                  <option value="INCIDENT">Incident Report</option>
+                  <option value="OTHER">Other</option>
                 </select>
               </div>
 
@@ -212,10 +308,20 @@ export default function Report() {
               <div className="flex gap-4">
                 <button
                   type="submit"
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-4 px-6 rounded-lg transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+                  disabled={isSubmitting}
+                  className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-4 px-6 rounded-lg transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                 >
-                  <i className='bx bx-send mr-2'></i>
-                  Submit Report
+                  {isSubmitting ? (
+                    <>
+                      <i className='bx bx-loader-alt bx-spin mr-2'></i>
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <i className='bx bx-send mr-2'></i>
+                      Submit Report
+                    </>
+                  )}
                 </button>
                 <Link
                   href="/profile"

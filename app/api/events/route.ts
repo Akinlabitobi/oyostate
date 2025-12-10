@@ -7,6 +7,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const upcoming = searchParams.get('upcoming');
     const limit = searchParams.get('limit');
+    const areaCommand = searchParams.get('areaCommand');
 
     let whereClause: any = {};
 
@@ -19,6 +20,15 @@ export async function GET(request: Request) {
         },
       };
     }
+
+    // TODO: Re-enable scope filtering after database migration
+    // Filter by area command - show STATE events and events for user's area
+    // if (areaCommand) {
+    //   whereClause.OR = [
+    //     { scope: 'STATE' }, // All state-level events
+    //     { scope: 'AREA', areaCommand: areaCommand }, // Area-specific events for user's area
+    //   ];
+    // }
 
     const events = await prisma.event.findMany({
       where: whereClause,
