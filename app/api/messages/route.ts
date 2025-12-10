@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       const admins = await prisma.user.findMany({
         where: {
           role: {
-            in: ['ADMIN', 'SUPER_ADMIN', 'STATE_EXECUTIVE', 'AREA_COMMANDER']
+            in: ['ADMIN', 'SUPER_ADMIN', 'STATE_COMMANDER', 'AREA_COMMANDER']
           }
         },
         select: {
@@ -86,6 +86,13 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'userId is required' },
+        { status: 400 }
+      );
+    }
 
     const messages = await prisma.message.findMany({
       where: {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { FinanceType } from '@prisma/client';
 
 // GET - Fetch finance records
 export async function GET(request: NextRequest) {
@@ -88,6 +89,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate type is a valid FinanceType
+    if (typeStr !== 'INCOME' && typeStr !== 'EXPENSE') {
+      console.error('Invalid type:', typeStr);
+      return NextResponse.json(
+        { error: 'Type must be either INCOME or EXPENSE' },
+        { status: 400 }
+      );
+    }
+
     // Validate amount is a valid number
     const parsedAmount = typeof amount === 'number' ? amount : parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
@@ -102,7 +112,7 @@ export async function POST(request: NextRequest) {
     
     const financeRecord = await prisma.financeRecord.create({
       data: {
-        type: typeStr,
+        type: typeStr as FinanceType,
         category: categoryStr,
         amount: parsedAmount,
         description: descriptionStr,

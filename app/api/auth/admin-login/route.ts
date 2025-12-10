@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     }
 
     // Check if user has admin privileges
-    const allowedRoles = ['ADMIN', 'SUPER_ADMIN', 'STATE_EXECUTIVE', 'AREA_COMMANDER'];
+    const allowedRoles = ['ADMIN', 'SUPER_ADMIN', 'STATE_COMMANDER', 'AREA_COMMANDER'];
     if (!allowedRoles.includes(user.role)) {
       return NextResponse.json(
         { error: 'Access denied. Admin privileges required.' },

@@ -114,8 +114,8 @@ export default function AdminDashboard() {
   
   // Utility function to check if admin can access data from specific area
   const canAccessArea = (itemAreaCommand: string): boolean => {
-    // SUPER_ADMIN, STATE_EXECUTIVE, and regular ADMIN can access all areas
-    if (['SUPER_ADMIN', 'STATE_EXECUTIVE', 'ADMIN'].includes(adminRole)) {
+    // SUPER_ADMIN, STATE_COMMANDER, and regular ADMIN can access all areas
+    if (['SUPER_ADMIN', 'STATE_COMMANDER', 'ADMIN'].includes(adminRole)) {
       return true;
     }
     // AREA_COMMANDER can only access their own area
@@ -3256,7 +3256,7 @@ export default function AdminDashboard() {
                                 className="px-3 py-1 rounded text-sm font-semibold border-2 border-gray-200 focus:border-blue-500 outline-none disabled:opacity-50"
                               >
                                 <option value="ADMIN">ADMIN</option>
-                                <option value="STATE_EXECUTIVE">STATE EXECUTIVE</option>
+                                <option value="STATE_COMMANDER">STATE COMMANDER</option>
                                 <option value="AREA_COMMANDER">AREA COMMANDER</option>
                                 <option value="SUPER_ADMIN">SUPER ADMIN</option>
                               </select>
@@ -5480,7 +5480,7 @@ export default function AdminDashboard() {
                   className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
                 >
                   <option value="ADMIN">Admin</option>
-                  <option value="STATE_EXECUTIVE">State Executive</option>
+                  <option value="STATE_COMMANDER">State Commander</option>
                   <option value="AREA_COMMANDER">Area Commander</option>
                   <option value="SUPER_ADMIN">Super Admin</option>
                 </select>
@@ -5633,7 +5633,7 @@ export default function AdminDashboard() {
                   className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
                 >
                   <option value="ADMIN">Admin</option>
-                  <option value="STATE_EXECUTIVE">State Executive</option>
+                  <option value="STATE_COMMANDER">State Commander</option>
                   <option value="AREA_COMMANDER">Area Commander</option>
                   <option value="SUPER_ADMIN">Super Admin</option>
                 </select>
@@ -5727,7 +5727,7 @@ export default function AdminDashboard() {
                   disabled={selectedAdmin.id === adminUser?.id}
                 >
                   <option value="ADMIN">Admin</option>
-                  <option value="STATE_EXECUTIVE">State Executive</option>
+                  <option value="STATE_COMMANDER">State Commander</option>
                   <option value="AREA_COMMANDER">Area Commander</option>
                   <option value="SUPER_ADMIN">Super Admin</option>
                 </select>
