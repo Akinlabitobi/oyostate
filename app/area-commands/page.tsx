@@ -39,7 +39,7 @@ const areaCommanders = [
     name: "ATISBO",
     commander: "DSM ",
     image: "/image/mow1.png",
-    units: [""],
+    units: [],
   },
   {
     name: "EGBEDA AREA COMMAND",
