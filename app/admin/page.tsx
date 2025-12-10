@@ -2603,6 +2603,7 @@ export default function AdminDashboard() {
                                     setFinancialReportEditForm({
                                       monthlyDues: report.monthlyDues.toString(),
                                       amountPaid: report.amountPaid.toString(),
+                                      balance: report.balance.toString(),
                                       debt: report.debt.toString(),
                                       remarks: report.remarks || ''
                                     });
