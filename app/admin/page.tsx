@@ -356,77 +356,78 @@ export default function AdminDashboard() {
     checkAuth();
   }, [router]);
 
+  // Fetch users function - accessible throughout component
+  const fetchUsers = async () => {
+    try {
+      console.log('Fetching users from API...');
+      const response = await fetch('/api/users');
+      console.log('API response status:', response.status);
+      const data = await response.json();
+      console.log('API response data:', data);
+      
+      if (data.users) {
+        // Transform API data to match Member interface
+        const transformedMembers = data.users.map((user: any) => ({
+          id: user.id,
+          name: user.fullName,
+          surname: user.surname || '',
+          firstName: user.firstName || '',
+          lastName: user.lastName || '',
+          fullName: user.fullName || '',
+          email: user.email,
+          phone: user.phone || 'N/A',
+          whatsappNumber: user.whatsappNumber || 'N/A',
+          rank: user.rank,
+          rankDisplay: user.rank.split('_').map((word: string) => 
+            word.charAt(0) + word.slice(1).toLowerCase()
+          ).join(' '),
+          role: user.role || 'MEMBER',
+          unitCommand: user.unitCommand?.name || user.unitCommand || 'N/A',
+          areaCommand: user.areaCommand || 'N/A',
+          position: user.position || 'N/A',
+          nationalIdCardNumber: user.nationalIdCardNumber || 'N/A',
+          stateFormNumber: user.stateFormNumber || 'N/A',
+          yearOfIntake: user.yearOfIntake || 'N/A',
+          yearOfRankConfirmation: user.yearOfRankConfirmation || 'N/A',
+          educationQualification: user.educationQualification || 'N/A',
+          occupation: user.occupation || 'N/A',
+          specialDepartment: user.specialDepartment || 'None',
+          homeAddress: user.homeAddress || 'N/A',
+          joinDate: new Date(user.joinDate).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          }),
+          status: user.status,
+          statusDisplay: user.status === 'ACTIVE' ? 'Active' : 
+                         user.status === 'INACTIVE' ? 'Inactive' : 
+                         user.status === 'SUSPENDED' ? 'Suspended' :
+                         user.status === 'UNDER_QUERY' ? 'Under Query' :
+                         user.status === 'UNDER_PUNISHMENT' ? 'Under Punishment' :
+                         user.status === 'DISMISSED' ? 'Dismissed' : user.status
+        }));
+        
+        console.log('Transformed members:', transformedMembers);
+        
+        // Filter members based on area command for AREA_COMMANDER
+        const filteredMembers = adminRole === 'AREA_COMMANDER' 
+          ? transformedMembers.filter((m: Member) => m.areaCommand === adminAreaCommand)
+          : transformedMembers;
+        
+        setMembers(filteredMembers);
+      } else {
+        console.log('No users in response');
+      }
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Fetch real users from API
   useEffect(() => {
     if (!isAuthenticated) return;
-
-    const fetchUsers = async () => {
-      try {
-        console.log('Fetching users from API...');
-        const response = await fetch('/api/users');
-        console.log('API response status:', response.status);
-        const data = await response.json();
-        console.log('API response data:', data);
-        
-        if (data.users) {
-          // Transform API data to match Member interface
-          const transformedMembers = data.users.map((user: any) => ({
-            id: user.id,
-            name: user.fullName,
-            surname: user.surname || '',
-            firstName: user.firstName || '',
-            lastName: user.lastName || '',
-            fullName: user.fullName || '',
-            email: user.email,
-            phone: user.phone || 'N/A',
-            whatsappNumber: user.whatsappNumber || 'N/A',
-            rank: user.rank,
-            rankDisplay: user.rank.split('_').map((word: string) => 
-              word.charAt(0) + word.slice(1).toLowerCase()
-            ).join(' '),
-            role: user.role || 'MEMBER',
-            unitCommand: user.unitCommand?.name || user.unitCommand || 'N/A',
-            areaCommand: user.areaCommand || 'N/A',
-            position: user.position || 'N/A',
-            nationalIdCardNumber: user.nationalIdCardNumber || 'N/A',
-            stateFormNumber: user.stateFormNumber || 'N/A',
-            yearOfIntake: user.yearOfIntake || 'N/A',
-            yearOfRankConfirmation: user.yearOfRankConfirmation || 'N/A',
-            educationQualification: user.educationQualification || 'N/A',
-            occupation: user.occupation || 'N/A',
-            specialDepartment: user.specialDepartment || 'None',
-            homeAddress: user.homeAddress || 'N/A',
-            joinDate: new Date(user.joinDate).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric'
-            }),
-            status: user.status,
-            statusDisplay: user.status === 'ACTIVE' ? 'Active' : 
-                           user.status === 'INACTIVE' ? 'Inactive' : 
-                           user.status === 'SUSPENDED' ? 'Suspended' :
-                           user.status === 'UNDER_QUERY' ? 'Under Query' :
-                           user.status === 'UNDER_PUNISHMENT' ? 'Under Punishment' :
-                           user.status === 'DISMISSED' ? 'Dismissed' : user.status
-          }));
-          
-          console.log('Transformed members:', transformedMembers);
-          
-          // Filter members based on area command for AREA_COMMANDER
-          const filteredMembers = adminRole === 'AREA_COMMANDER' 
-            ? transformedMembers.filter((m: Member) => m.areaCommand === adminAreaCommand)
-            : transformedMembers;
-          
-          setMembers(filteredMembers);
-        } else {
-          console.log('No users in response');
-        }
-      } catch (error) {
-        console.error('Error fetching users:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
     
     const fetchReports = async () => {
       try {
