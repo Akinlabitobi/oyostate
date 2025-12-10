@@ -175,6 +175,7 @@ export default function AdminDashboard() {
   const [financialReportEditForm, setFinancialReportEditForm] = useState({
     monthlyDues: '',
     amountPaid: '',
+    balance: '',
     debt: '',
     remarks: ''
   });
