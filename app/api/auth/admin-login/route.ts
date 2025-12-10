@@ -7,7 +7,9 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-producti
 
 export async function POST(request: Request) {
   try {
+    console.log('Admin login attempt started');
     const { email, password } = await request.json();
+    console.log('Login attempt for email:', email);
 
     if (!email || !password) {
       return NextResponse.json(
@@ -17,6 +19,7 @@ export async function POST(request: Request) {
     }
 
     // Find user and check if they have admin role
+    console.log('Attempting database query...');
     const user = await prisma.user.findUnique({
       where: { email },
       select: {
@@ -93,10 +96,12 @@ export async function POST(request: Request) {
       message: 'Login successful'
     });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Admin login error:', error);
+    console.error('Error stack:', error.stack);
+    console.error('Error message:', error.message);
     return NextResponse.json(
-      { error: 'An error occurred during login' },
+      { error: 'An error occurred during login', details: process.env.NODE_ENV === 'development' ? error.message : undefined },
       { status: 500 }
     );
   }

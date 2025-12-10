@@ -70,10 +70,12 @@ export async function POST(request: Request) {
       token,
       user: userWithoutPassword,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Login error:', error);
+    console.error('Error stack:', error.stack);
+    console.error('Error message:', error.message);
     return NextResponse.json(
-      { error: 'Login failed' },
+      { error: 'Login failed', details: process.env.NODE_ENV === 'development' ? error.message : undefined },
       { status: 500 }
     );
   }
