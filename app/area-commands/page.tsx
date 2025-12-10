@@ -315,16 +315,6 @@ export default function AreaCommands() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {commanders.map((area, index) => (
             <div key={index} className="bg-white rounded-xl shadow-lg p-6 border-2 border-blue-100 hover:border-blue-400 transition-all hover:shadow-2xl transform hover:-translate-y-1">
-              {isAdmin && (
-                <div className="flex justify-end mb-2">
-                  <button
-                    onClick={() => handleEdit(index)}
-                    className="text-blue-600 hover:text-blue-800 font-semibold text-sm"
-                  >
-                    <i className='bx bx-edit text-xl'></i> Edit
-                  </button>
-                </div>
-              )}
               <div className="flex flex-col items-center mb-4">
                 <div className="relative w-40 h-40 mb-4">
                   <Image
