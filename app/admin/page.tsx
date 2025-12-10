@@ -125,7 +125,7 @@ export default function AdminDashboard() {
     return false;
   };
   
-  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary" | "financial-reports" | "attendance" | "events" | "admins">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "members" | "reports" | "messages" | "finance" | "donations" | "disciplinary" | "financial-reports" | "attendance" | "events" | "admins" | "content">("overview");
   const [searchTerm, setSearchTerm] = useState("");
   const [messageType, setMessageType] = useState<"all" | "specific">("all");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
