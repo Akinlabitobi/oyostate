@@ -3,5 +3,11 @@
   "installCommand": "npm install",
   "env": {
     "PRISMA_GENERATE_SKIP_AUTOINSTALL": "true"
-  }
+  },
+  "functions": {
+    "app/api/**/*.ts": {
+      "maxDuration": 30
+    }
+  },
+  "regions": ["iad1"]
 }

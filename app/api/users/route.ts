@@ -3,6 +3,9 @@ import prisma from '@/lib/prisma';
 
 export async function GET(request: Request) {
   try {
+    console.log('Fetching users - Start');
+    const startTime = Date.now();
+    
     const { searchParams } = new URL(request.url);
     const role = searchParams.get('role');
     const unitCommandId = searchParams.get('unitCommandId');
@@ -14,6 +17,7 @@ export async function GET(request: Request) {
     if (unitCommandId) where.unitCommandId = unitCommandId;
     if (status) where.status = status;
 
+    console.log('Database query starting with filters:', where);
     const users = await prisma.user.findMany({
       where,
       select: {
@@ -60,11 +64,21 @@ export async function GET(request: Request) {
       },
     });
 
+    const duration = Date.now() - startTime;
+    console.log(`Users fetched successfully: ${users.length} users in ${duration}ms`);
     return NextResponse.json({ users });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching users:', error);
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      stack: error.stack?.substring(0, 200)
+    });
     return NextResponse.json(
-      { error: 'Failed to fetch users' },
+      { 
+        error: 'Failed to fetch users',
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined 
+      },
       { status: 500 }
     );
   }
