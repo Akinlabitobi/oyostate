@@ -471,6 +471,28 @@ export default function AdminDashboard() {
     }
   };
 
+  // Fetch admins function (moved outside useEffect for reusability)
+  const fetchAdmins = async () => {
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch('/api/admin/users', {
+        headers: {
+          'x-admin-token': token || ''
+        }
+      });
+      const data = await response.json();
+      if (Array.isArray(data)) {
+        setAdmins(data);
+      } else {
+        console.error('Admins API returned non-array:', data);
+        setAdmins([]);
+      }
+    } catch (error) {
+      console.error('Error fetching admins:', error);
+      setAdmins([]);
+    }
+  };
+
   // Fetch real users from API
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -615,28 +637,7 @@ export default function AdminDashboard() {
         setContentItems([]);
       }
     };
-    
-    const fetchAdmins = async () => {
-      try {
-        const token = localStorage.getItem('adminToken');
-        const response = await fetch('/api/admin/users', {
-          headers: {
-            'x-admin-token': token || ''
-          }
-        });
-        const data = await response.json();
-        if (Array.isArray(data)) {
-          setAdmins(data);
-        } else {
-          console.error('Admins API returned non-array:', data);
-          setAdmins([]);
-        }
-      } catch (error) {
-        console.error('Error fetching admins:', error);
-        setAdmins([]);
-      }
-    };
-    
+
     fetchUsers();
     fetchReports();
     fetchFinanceRecords();
