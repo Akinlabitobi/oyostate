@@ -441,38 +441,39 @@ export default function AdminDashboard() {
     }
   };
 
+  // Fetch reports function (moved outside useEffect for reusability)
+  const fetchReports = async () => {
+    try {
+      const response = await fetch('/api/reports');
+      const data = await response.json();
+      
+      if (data.reports) {
+        // Transform API data to match Report interface
+        const transformedReports = data.reports.map((report: any) => ({
+          id: report.id,
+          memberName: report.user?.fullName || 'Unknown',
+          type: report.reportType ? report.reportType.split('_').map((word: string) => 
+            word.charAt(0) + word.slice(1).toLowerCase()
+          ).join(' ') : 'Unknown',
+          title: report.title,
+          date: new Date(report.createdAt).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          }),
+          status: report.status ? report.status.charAt(0) + report.status.slice(1).toLowerCase() : 'Pending'
+        }));
+        
+        setReports(transformedReports);
+      }
+    } catch (error) {
+      console.error('Error fetching reports:', error);
+    }
+  };
+
   // Fetch real users from API
   useEffect(() => {
     if (!isAuthenticated) return;
-    
-    const fetchReports = async () => {
-      try {
-        const response = await fetch('/api/reports');
-        const data = await response.json();
-        
-        if (data.reports) {
-          // Transform API data to match Report interface
-          const transformedReports = data.reports.map((report: any) => ({
-            id: report.id,
-            memberName: report.user?.fullName || 'Unknown',
-            type: report.reportType ? report.reportType.split('_').map((word: string) => 
-              word.charAt(0) + word.slice(1).toLowerCase()
-            ).join(' ') : 'Unknown',
-            title: report.title,
-            date: new Date(report.createdAt).toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric'
-            }),
-            status: report.status ? report.status.charAt(0) + report.status.slice(1).toLowerCase() : 'Pending'
-          }));
-          
-          setReports(transformedReports);
-        }
-      } catch (error) {
-        console.error('Error fetching reports:', error);
-      }
-    };
     
     const fetchFinanceRecords = async () => {
       try {
