@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     const admins = await prisma.user.findMany({
       where: {
         role: {
-          in: ['ADMIN', 'SUPER_ADMIN']
+          in: ['ADMIN', 'SUPER_ADMIN', 'STATE_COMMANDER', 'AREA_COMMANDER']
         }
       },
       select: {
@@ -45,6 +45,8 @@ export async function GET(request: NextRequest) {
         fullName: true,
         email: true,
         role: true,
+        status: true,
+        areaCommand: true,
         createdAt: true,
       },
       orderBy: {

@@ -3481,11 +3481,11 @@ export default function AdminDashboard() {
                               <span className={`px-3 py-1 rounded text-xs font-semibold ${
                                 admin.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                               }`}>
-                                {admin.status}
+                                {admin.status || 'ACTIVE'}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-gray-600 text-sm">
-                              {new Date(admin.joinDate).toLocaleDateString()}
+                              {new Date(admin.createdAt).toLocaleDateString()}
                             </td>
                             <td className="px-4 py-3">
                               <div className="flex gap-2 justify-center">
