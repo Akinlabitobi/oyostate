@@ -3028,6 +3028,8 @@ export default function AdminDashboard() {
                           eventDate: '',
                           eventTime: '',
                           eventType: 'MEETING',
+                          scope: 'STATE',
+                          areaCommand: '',
                           imageUrl: '',
                           carouselImages: []
                         });
@@ -3107,6 +3109,8 @@ export default function AdminDashboard() {
                                         eventDate: event.eventDate.split('T')[0],
                                         eventTime: event.eventTime || '',
                                         eventType: event.eventType,
+                                        scope: event.scope || 'STATE',
+                                        areaCommand: event.areaCommand || '',
                                         imageUrl: event.imageUrl || '',
                                         carouselImages: event.carouselImages || []
                                       });
