@@ -11,8 +11,18 @@ export async function POST(request: Request) {
     console.log('Environment check:', {
       hasJwtSecret: !!process.env.JWT_SECRET,
       hasDatabaseUrl: !!process.env.DATABASE_URL,
+      databaseUrlFormat: process.env.DATABASE_URL?.includes('pooler') ? 'pooling' : 'direct',
       nodeEnv: process.env.NODE_ENV
     });
+
+    // Check DATABASE_URL
+    if (!process.env.DATABASE_URL) {
+      console.error('DATABASE_URL not configured!');
+      return NextResponse.json(
+        { error: 'Server configuration error. DATABASE_URL not set.' },
+        { status: 500 }
+      );
+    }
 
     const { email, password } = await request.json();
     console.log('Login attempt for email:', email);
@@ -105,6 +115,8 @@ export async function POST(request: Request) {
       position: user.position
     };
 
+    console.log(`Admin login successful for ${user.email} (${user.role})`);
+
     return NextResponse.json({
       token,
       admin: adminData,
@@ -113,10 +125,33 @@ export async function POST(request: Request) {
 
   } catch (error: any) {
     console.error('Admin login error:', error);
-    console.error('Error stack:', error.stack);
-    console.error('Error message:', error.message);
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      name: error.name,
+      stack: error.stack?.substring(0, 300)
+    });
+    
+    // Check for specific database errors
+    if (error.code === 'P1001') {
+      return NextResponse.json(
+        { error: 'Database connection failed. Please check your DATABASE_URL configuration.' },
+        { status: 503 }
+      );
+    }
+    
+    if (error.code === 'P1017') {
+      return NextResponse.json(
+        { error: 'Database connection closed. Please try again.' },
+        { status: 503 }
+      );
+    }
+    
     return NextResponse.json(
-      { error: 'An error occurred during login', details: process.env.NODE_ENV === 'development' ? error.message : undefined },
+      { 
+        error: 'An error occurred during login', 
+        details: process.env.NODE_ENV === 'development' ? error.message : 'Please check server logs or contact administrator' 
+      },
       { status: 500 }
     );
   }
