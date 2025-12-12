@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackButton from "@/components/BackButton";
 
 interface FinancialReport {
   id: string;
@@ -146,6 +147,9 @@ export default function UnitFinancialReport() {
 
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
         <div className="max-w-7xl mx-auto">
+          <div className="mb-4">
+            <BackButton />
+          </div>
           {/* Header */}
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl p-8 text-white mb-8 shadow-xl">
             <h1 className="text-4xl font-bold mb-2">Unit Command Financial Reports</h1>

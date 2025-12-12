@@ -2,6 +2,7 @@
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackButton from "@/components/BackButton";
 import Image from "next/image";
 
 export default function Contact() {
@@ -30,13 +31,18 @@ export default function Contact() {
 
       {/* Hero Section */}
       <div className="bg-gradient-to-r from-blue-700 to-blue-600 py-20">
-        <div className="container mx-auto px-4 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Contact Us
-          </h1>
-          <p className="text-xl text-blue-100">
-            Get in touch with Oyo State Command
-          </p>
+        <div className="container mx-auto px-4">
+          <div className="mb-4">
+            <BackButton className="bg-white/10 hover:bg-white/20 text-white border border-white/20" />
+          </div>
+          <div className="text-center">
+            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
+              Contact Us
+            </h1>
+            <p className="text-xl text-blue-100">
+              Get in touch with Oyo State Command
+            </p>
+          </div>
         </div>
       </div>
 

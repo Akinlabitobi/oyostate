@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import BackButton from "@/components/BackButton";
 
 export default function AdminLogin() {
   const router = useRouter();
@@ -55,6 +56,9 @@ export default function AdminLogin() {
       </div>
 
       <div className="w-full max-w-md relative z-10">
+        <div className="mb-4">
+          <BackButton className="bg-white/10 hover:bg-white/20 text-white border border-white/20" />
+        </div>
         {/* Logo/Header */}
         <div className="text-center mb-8">
           <div className="inline-block bg-white p-4 rounded-full shadow-2xl mb-4">

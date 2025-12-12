@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackButton from "@/components/BackButton";
 
 const areaCommandsList = [
   "AFIJIO", "AKINYELE", "ATIBA", "ATISBO", "EGBEDA", "IBADAN NORTH",
@@ -267,13 +268,11 @@ export default function AreaCommands() {
       <Navbar />
       
       <div className="p-6 relative">
-        <div className="absolute top-24 left-6 z-10">
-          <Link href="/" className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-6 py-3 rounded-lg font-semibold transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
-            ← Back
-          </Link>
+        <div className="mb-4">
+          <BackButton />
         </div>
 
-        <h1 className="text-4xl font-bold text-center mb-4 mt-20 text-blue-900">
+        <h1 className="text-4xl font-bold text-center mb-4 mt-4 text-blue-900">
           Oyo State Area Commands
         </h1>
         <p className="text-center text-gray-600 mb-12 text-lg">Complete List of 33 Local Government Areas</p>

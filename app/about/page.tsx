@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackButton from "@/components/BackButton";
 
 export default function AboutUs() {
   return (
@@ -24,6 +25,9 @@ export default function AboutUs() {
           className="object-contain bg-blue-900"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-blue-900/60 to-blue-900/80" />
+        <div className="absolute top-4 left-4 z-10">
+          <BackButton className="bg-white/10 hover:bg-white/20 text-white border border-white/20" />
+        </div>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-white text-center px-4">
           <h1 className="text-4xl md:text-6xl font-bold mb-4">About Us</h1>
           <p className="text-xl md:text-2xl text-blue-100 max-w-3xl">

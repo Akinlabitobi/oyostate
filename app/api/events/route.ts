@@ -38,7 +38,7 @@ export async function GET(request: Request) {
       take: limit ? parseInt(limit) : undefined,
     });
 
-    return NextResponse.json(events);
+    return NextResponse.json({ events });
   } catch (error) {
     console.error('Error fetching events:', error);
     return NextResponse.json(
@@ -50,17 +50,49 @@ export async function GET(request: Request) {
 
 // POST create a new event
 export async function POST(request: Request) {
+  console.log('=== POST /api/events called ===');
+  
   try {
-    const body = await request.json();
-    const { title, description, location, eventDate, eventTime, eventType, imageUrl, carouselImages, createdBy } = body;
-
-    if (!title || !description || !eventDate || !eventType || !createdBy) {
+    let body;
+    try {
+      body = await request.json();
+      console.log('✅ Request body parsed:', JSON.stringify(body, null, 2));
+    } catch (parseError: any) {
+      console.error('❌ Failed to parse request body:', parseError.message);
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { error: 'Invalid JSON in request body' },
         { status: 400 }
       );
     }
 
+    const { title, description, location, eventDate, eventTime, eventType, scope, areaCommand, imageUrl, carouselImages, createdBy } = body;
+
+    console.log('📋 Extracted fields:', {
+      title,
+      description: description?.substring(0, 50),
+      eventDate,
+      eventType,
+      createdBy
+    });
+
+    if (!title || !description || !eventDate || !eventType || !createdBy) {
+      const missing = [];
+      if (!title) missing.push('title');
+      if (!description) missing.push('description');
+      if (!eventDate) missing.push('eventDate');
+      if (!eventType) missing.push('eventType');
+      if (!createdBy) missing.push('createdBy');
+      
+      console.error('❌ Missing required fields:', missing);
+      return NextResponse.json(
+        { error: `Missing required fields: ${missing.join(', ')}` },
+        { status: 400 }
+      );
+    }
+
+    console.log('🔄 Attempting to create event in database...');
+    
+    // Create event without scope for now (will use database default)
     const event = await prisma.event.create({
       data: {
         title,
@@ -76,14 +108,25 @@ export async function POST(request: Request) {
       },
     });
 
+    console.log('✅ Event created successfully:', event.id);
+
     return NextResponse.json(
       { message: 'Event created successfully', event },
       { status: 201 }
     );
-  } catch (error) {
-    console.error('Error creating event:', error);
+  } catch (error: any) {
+    console.error('❌ ERROR creating event:');
+    console.error('Error name:', error.name);
+    console.error('Error message:', error.message);
+    console.error('Error code:', error.code);
+    console.error('Full error:', error);
+    
     return NextResponse.json(
-      { error: 'Failed to create event' },
+      { 
+        error: error.message || 'Failed to create event',
+        code: error.code,
+        details: String(error)
+      },
       { status: 500 }
     );
   }

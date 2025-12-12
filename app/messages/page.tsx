@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackButton from "@/components/BackButton";
 
 export default function Messages() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -208,6 +209,9 @@ export default function Messages() {
 
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
+          <div className="mb-4">
+            <BackButton />
+          </div>
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-3xl font-bold text-blue-900">Messages & Announcements</h1>
             <div className="flex gap-3">
@@ -218,12 +222,6 @@ export default function Messages() {
                 <i className='bx bx-plus-circle'></i>
                 New Message
               </button>
-              <Link 
-                href="/profile"
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-all"
-              >
-                ← Back to Profile
-              </Link>
             </div>
           </div>
 
@@ -369,10 +367,16 @@ export default function Messages() {
                 <button
                   onClick={handleSendMessage}
                   disabled={sendingMessage}
-                  className="flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-3 rounded-lg hover:from-green-700 hover:to-green-800 font-semibold transition-all disabled:opacity-50"
+                  className="flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-3 rounded-lg hover:from-green-700 hover:to-green-800 font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {sendingMessage ? (
-                    <><i className='bx bx-loader-alt bx-spin'></i> Sending...</>
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Sending...
+                    </>
                   ) : (
                     <><i className='bx bx-send'></i> Send Message</>
                   )}
@@ -449,10 +453,16 @@ export default function Messages() {
                 <button
                   onClick={handleReply}
                   disabled={sendingMessage}
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-blue-800 font-semibold transition-all disabled:opacity-50"
+                  className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-blue-800 font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {sendingMessage ? (
-                    <><i className='bx bx-loader-alt bx-spin'></i> Sending...</>
+                    <>
+                      <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Sending...
+                    </>
                   ) : (
                     <><i className='bx bx-reply'></i> Send Reply</>
                   )}

@@ -52,6 +52,7 @@ model User {
   
   // Related records
   reports       Report[]
+  reportReplies ReportReply[]
   attendance    Attendance[]
   messages      Message[]
   activities    Activity[]
@@ -114,11 +115,26 @@ model Report {
   reviewedAt  DateTime?
   remarks     String?
   
+  replies     ReportReply[]
+  
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   
   @@index([userId])
   @@index([status])
+}
+
+model ReportReply {
+  id        String   @id @default(cuid())
+  reportId  String
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  
+  @@index([reportId])
+  @@index([userId])
 }
 
 model Attendance {
@@ -457,8 +473,8 @@ model Event {
   eventDate   DateTime
   eventTime   String?
   eventType   EventType
-  scope       EventScope @default(STATE) // STATE or AREA level event
-  areaCommand String?   // Required if scope is AREA
+  // scope       EventScope @default(STATE) // STATE or AREA level event - TEMPORARILY COMMENTED OUT
+  // areaCommand String?   // Required if scope is AREA - TEMPORARILY COMMENTED OUT
   imageUrl    String?
   carouselImages String[] // Array of image URLs for carousel
   isActive    Boolean  @default(true)
@@ -470,7 +486,7 @@ model Event {
   
   @@index([eventDate])
   @@index([isActive])
-  @@index([scope])
+  // @@index([scope]) - TEMPORARILY COMMENTED OUT
 }
 
 enum EventScope {

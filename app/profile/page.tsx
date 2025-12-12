@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackButton from "@/components/BackButton";
 
 // Area Commands and their Unit Commands (from area-commands page)
 const areaCommandsData: Record<string, string[]> = {
@@ -202,8 +203,10 @@ export default function Profile() {
           fetch(`/api/events?upcoming=true&areaCommand=${user.areaCommand || ''}`)
             .then(res => res.json())
             .then(data => {
-              if (data.events) {
+              if (data.events && Array.isArray(data.events)) {
                 setUpcomingEvents(data.events.slice(0, 6)); // Show 6 upcoming events
+              } else if (Array.isArray(data)) {
+                setUpcomingEvents(data.slice(0, 6)); // Fallback if data is directly an array
               }
             })
             .catch(err => console.error('Error fetching events:', err));
@@ -254,6 +257,28 @@ export default function Profile() {
               }
             })
             .catch(err => console.error('Error fetching disciplinary actions:', err));
+
+          // Fetch commander attendance records if user is a commander
+          if (isAreaCommander || isUnitLeader) {
+            fetch(`/api/commander-attendance?userId=${user.id}`)
+              .then(res => res.json())
+              .then(data => {
+                if (Array.isArray(data)) {
+                  setCommanderAttendanceRecords(data);
+                }
+              })
+              .catch(err => console.error('Error fetching commander attendance:', err));
+
+            // Fetch commander finance records
+            fetch(`/api/commander-finance?userId=${user.id}`)
+              .then(res => res.json())
+              .then(data => {
+                if (Array.isArray(data)) {
+                  setCommanderFinanceRecords(data);
+                }
+              })
+              .catch(err => console.error('Error fetching commander finance:', err));
+          }
         }
       } catch (error) {
         console.error('Error loading user data:', error);
@@ -541,6 +566,9 @@ export default function Profile() {
       
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
         <div className="max-w-6xl mx-auto">
+          <div className="mb-4">
+            <BackButton />
+          </div>
           {/* Header Section */}
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-t-2xl p-8 text-white">
             <div className="flex flex-col md:flex-row items-center gap-6">
@@ -612,9 +640,19 @@ export default function Profile() {
                 <button
                   onClick={isEditing ? handleSave : handleEdit}
                   disabled={saving}
-                  className="bg-white text-blue-600 hover:bg-blue-50 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg disabled:opacity-50"
+                  className="bg-white text-blue-600 hover:bg-blue-50 px-6 py-2 rounded-lg font-semibold transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  {saving ? 'Saving...' : isEditing ? "Save Changes" : "Edit Profile"}
+                  {saving ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Saving...
+                    </>
+                  ) : (
+                    isEditing ? "Save Changes" : "Edit Profile"
+                  )}
                 </button>
                 
                 <button

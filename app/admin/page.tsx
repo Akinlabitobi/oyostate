@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackButton from "@/components/BackButton";
 
 // Universal Area Commands and Unit Commands Data (from area-commands page)
 const areaCommandsData: Record<string, string[]> = {
@@ -198,6 +199,18 @@ export default function AdminDashboard() {
   const [disciplinaryActions, setDisciplinaryActions] = useState<any[]>([]);
   const [financialReports, setFinancialReports] = useState<any[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
+  const [reportDetails, setReportDetails] = useState<any>(null);
+  const [reportReplies, setReportReplies] = useState<any[]>([]);
+  const [replyContent, setReplyContent] = useState('');
+  const [submittingReply, setSubmittingReply] = useState(false);
+  const [showEditReportModal, setShowEditReportModal] = useState(false);
+  const [editReportForm, setEditReportForm] = useState({
+    title: '',
+    description: '',
+    location: '',
+    reportType: '',
+  });
+  const [deletingReportId, setDeletingReportId] = useState<string | null>(null);
 
   // Admin management state
   const [admins, setAdmins] = useState<any[]>([]);
@@ -236,6 +249,8 @@ export default function AdminDashboard() {
     eventDate: '',
     eventTime: '',
     eventType: 'MEETING',
+    scope: 'STATE',
+    areaCommand: '',
     imageUrl: '',
     carouselImages: [] as string[]
   });
@@ -243,7 +258,7 @@ export default function AdminDashboard() {
 
   // Content Management state
   const [contentItems, setContentItems] = useState<any[]>([]);
-  const [selectedSection, setSelectedSection] = useState('leadership');
+  const [selectedSection, setSelectedSection] = useState('all');
   const [showAddContentModal, setShowAddContentModal] = useState(false);
   const [showEditContentModal, setShowEditContentModal] = useState(false);
   const [selectedContent, setSelectedContent] = useState<any>(null);
@@ -570,10 +585,12 @@ export default function AdminDashboard() {
       try {
         const response = await fetch('/api/events');
         const data = await response.json();
-        if (Array.isArray(data)) {
+        if (data.events && Array.isArray(data.events)) {
+          setEvents(data.events);
+        } else if (Array.isArray(data)) {
           setEvents(data);
         } else {
-          console.error('Events API returned non-array:', data);
+          console.error('Events API returned unexpected format:', data);
           setEvents([]);
         }
       } catch (error) {
@@ -988,6 +1005,17 @@ export default function AdminDashboard() {
     if (!report) return;
 
     if (action === 'view') {
+      // Fetch full report details with replies
+      try {
+        const response = await fetch(`/api/reports/${reportId}`);
+        if (response.ok) {
+          const data = await response.json();
+          setReportDetails(data.report);
+          setReportReplies(data.report.replies || []);
+        }
+      } catch (error) {
+        console.error('Error fetching report details:', error);
+      }
       setSelectedReport(report);
       setViewReportModal(true);
     } else if (action === 'approve' || action === 'reject') {
@@ -1034,6 +1062,111 @@ export default function AdminDashboard() {
       } finally {
         setActionLoading({ ...actionLoading, [reportId]: false });
       }
+    }
+  };
+
+  const handleSubmitReply = async () => {
+    if (!replyContent.trim()) {
+      showToast('Please enter a reply message', 'error');
+      return;
+    }
+
+    if (!reportDetails) return;
+
+    setSubmittingReply(true);
+    try {
+      const response = await fetch(`/api/reports/${reportDetails.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: adminUser?.id,
+          content: replyContent
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setReportReplies([...reportReplies, data.reply]);
+        setReplyContent('');
+        showToast('Reply sent successfully', 'success');
+      } else {
+        showToast('Failed to send reply', 'error');
+      }
+    } catch (error) {
+      showToast('Error sending reply', 'error');
+    } finally {
+      setSubmittingReply(false);
+    }
+  };
+
+  const handleEditReport = (report: any) => {
+    setEditReportForm({
+      title: reportDetails?.title || report.title,
+      description: reportDetails?.description || '',
+      location: reportDetails?.location || '',
+      reportType: reportDetails?.reportType || report.type,
+    });
+    setShowEditReportModal(true);
+  };
+
+  const handleUpdateReport = async () => {
+    if (!reportDetails) return;
+
+    try {
+      const response = await fetch(`/api/reports/${reportDetails.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: editReportForm.title,
+          description: editReportForm.description,
+          location: editReportForm.location,
+          reportType: editReportForm.reportType,
+        })
+      });
+
+      if (response.ok) {
+        showToast('Report updated successfully', 'success');
+        setShowEditReportModal(false);
+        // Refresh report details
+        const detailsResponse = await fetch(`/api/reports/${reportDetails.id}`);
+        if (detailsResponse.ok) {
+          const data = await detailsResponse.json();
+          setReportDetails(data.report);
+        }
+        // Refresh reports list
+        fetchReports();
+      } else {
+        showToast('Failed to update report', 'error');
+      }
+    } catch (error) {
+      showToast('Error updating report', 'error');
+    }
+  };
+
+  const handleDeleteReport = async (reportId: string) => {
+    if (!confirm('Are you sure you want to delete this report? This action cannot be undone.')) {
+      return;
+    }
+
+    setDeletingReportId(reportId);
+    try {
+      const response = await fetch(`/api/reports/${reportId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        showToast('Report deleted successfully', 'success');
+        setViewReportModal(false);
+        setReportDetails(null);
+        // Refresh reports list
+        fetchReports();
+      } else {
+        showToast('Failed to delete report', 'error');
+      }
+    } catch (error) {
+      showToast('Error deleting report', 'error');
+    } finally {
+      setDeletingReportId(null);
     }
   };
 
@@ -3013,13 +3146,22 @@ export default function AdminDashboard() {
                                         const res = await fetch(`/api/events?id=${event.id}`, {
                                           method: 'DELETE'
                                         });
+                                        const result = await res.json();
                                         if (res.ok) {
                                           showToast('Event deleted successfully', 'success');
+                                          // Refresh events list
                                           const eventsRes = await fetch('/api/events');
                                           const eventsData = await eventsRes.json();
-                                          if (Array.isArray(eventsData)) setEvents(eventsData);
+                                          if (eventsData.events && Array.isArray(eventsData.events)) {
+                                            setEvents(eventsData.events);
+                                          } else if (Array.isArray(eventsData)) {
+                                            setEvents(eventsData);
+                                          }
+                                        } else {
+                                          showToast(result.error || 'Failed to delete event', 'error');
                                         }
                                       } catch (error) {
+                                        console.error('Error deleting event:', error);
                                         showToast('Error deleting event', 'error');
                                       }
                                     }}
@@ -3044,12 +3186,34 @@ export default function AdminDashboard() {
                 <div>
                   <div className="mb-6">
                     <h2 className="text-2xl font-bold text-blue-900 mb-2">Website Content Management</h2>
-                    <p className="text-gray-600">Edit leadership profiles, hero sections, and other website content. Changes reflect immediately on the live website.</p>
+                    <p className="text-gray-600 mb-3">Manage all website content including leadership profiles, area commands, past commanders, contact details, and more. Changes reflect immediately on the live website.</p>
+                    <div className="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                      <p className="text-sm text-blue-900 font-semibold mb-2">📋 Section Guide:</p>
+                      <ul className="text-xs text-blue-800 space-y-1">
+                        <li><strong>Leadership:</strong> Current leaders with their profiles and positions</li>
+                        <li><strong>Area Commands:</strong> Area command names and their unit lists (use JSON format)</li>
+                        <li><strong>Past Commanders:</strong> Historical commanders with their service periods</li>
+                        <li><strong>About:</strong> Organization information and history</li>
+                        <li><strong>Contact:</strong> Contact information (email, phone, address)</li>
+                        <li><strong>Hero/Footer:</strong> Homepage hero section and footer content</li>
+                      </ul>
+                    </div>
                   </div>
 
                   {/* Section Filter */}
-                  <div className="mb-6 flex gap-2 flex-wrap">
-                    {['leadership', 'hero', 'about', 'footer', 'contact'].map(section => (
+                  <div className="mb-6 flex gap-2 flex-wrap items-center">
+                    <button
+                      onClick={() => setSelectedSection('all')}
+                      className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                        selectedSection === 'all' 
+                          ? 'bg-blue-600 text-white shadow-lg' 
+                          : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                      }`}
+                    >
+                      <i className='bx bx-list-ul mr-1'></i>All Content
+                    </button>
+                    <div className="w-px h-8 bg-gray-300"></div>
+                    {['leadership', 'area-commands', 'past-commanders', 'about', 'contact', 'hero', 'footer'].map(section => (
                       <button
                         key={section}
                         onClick={() => setSelectedSection(section)}
@@ -3059,145 +3223,195 @@ export default function AdminDashboard() {
                             : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
                       >
-                        {section.charAt(0).toUpperCase() + section.slice(1)}
+                        {section === 'area-commands' ? 'Area Commands' : 
+                         section === 'past-commanders' ? 'Past Commanders' :
+                         section.charAt(0).toUpperCase() + section.slice(1)}
                       </button>
                     ))}
                   </div>
 
                   {/* Add New Content Button */}
                   <div className="flex justify-between items-center mb-6">
-                    <h3 className="text-xl font-bold text-gray-800">
-                      {selectedSection.charAt(0).toUpperCase() + selectedSection.slice(1)} Content
-                    </h3>
-                    <button
-                      onClick={() => {
-                        setContentForm({
-                          section: selectedSection,
-                          key: '',
-                          type: selectedSection === 'leadership' ? 'profile' : 'text',
-                          title: '',
-                          value: '',
-                          imageUrl: '',
-                          metadata: '',
-                          order: contentItems.filter(c => c.section === selectedSection).length + 1,
-                          isActive: true
-                        });
-                        setSelectedContent(null);
-                        setShowAddContentModal(true);
-                      }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center gap-2"
-                    >
-                      <i className='bx bx-plus'></i>Add {selectedSection} Content
-                    </button>
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-800">
+                        {selectedSection === 'all' ? 'All Website Content' : `${selectedSection.charAt(0).toUpperCase() + selectedSection.slice(1)} Content`}
+                      </h3>
+                      <p className="text-sm text-gray-600 mt-1">
+                        {selectedSection === 'all' 
+                          ? `Showing ${contentItems.length} content items from all sections` 
+                          : `${contentItems.filter(c => c.section === selectedSection).length} items`}
+                      </p>
+                    </div>
+                    {selectedSection !== 'all' && (
+                      <button
+                        onClick={() => {
+                          setContentForm({
+                            section: selectedSection,
+                            key: '',
+                            type: (selectedSection === 'leadership' || selectedSection === 'past-commanders') ? 'profile' : 
+                                  (selectedSection === 'area-commands' ? 'json' : 'text'),
+                            title: '',
+                            value: selectedSection === 'area-commands' ? '{"units": ["Unit 1", "Unit 2", "Unit 3"]}' : '',
+                            imageUrl: '',
+                            metadata: '',
+                            order: contentItems.filter(c => c.section === selectedSection).length + 1,
+                            isActive: true
+                          });
+                          setSelectedContent(null);
+                          setShowAddContentModal(true);
+                        }}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-semibold flex items-center gap-2"
+                      >
+                        <i className='bx bx-plus'></i>Add Content
+                      </button>
+                    )}
                   </div>
 
-                  {/* Content List */}
-                  {contentItems.filter(c => c.section === selectedSection).length === 0 ? (
+                  {/* Content Table */}
+                  {contentItems.filter(c => selectedSection === 'all' || c.section === selectedSection).length === 0 ? (
                     <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
                       <i className='bx bx-file-blank text-6xl text-gray-400 mb-4'></i>
-                      <p className="text-gray-600 text-lg font-semibold mb-2">No {selectedSection} content found</p>
-                      <p className="text-gray-500 text-sm">Click &quot;Add {selectedSection} Content&quot; to create your first entry</p>
+                      <p className="text-gray-600 text-lg font-semibold mb-2">No content found</p>
+                      <p className="text-gray-500 text-sm">Select a section and click &quot;Add Content&quot; to create your first entry</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                      {contentItems
-                        .filter(c => c.section === selectedSection)
-                        .sort((a, b) => a.order - b.order)
-                        .map((content) => (
-                          <div key={content.id} className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-gray-200 hover:border-blue-400 transition-all">
-                            {content.imageUrl && (
-                              <div className="relative w-full h-48">
-                                <Image
-                                  src={content.imageUrl}
-                                  alt={content.title || 'Content Image'}
-                                  fill
-                                  className="object-cover"
-                                />
-                              </div>
-                            )}
-                            <div className="p-4">
-                              <div className="flex justify-between items-start mb-2">
-                                <h4 className="font-bold text-gray-900">{content.title || content.key}</h4>
-                                <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                                  content.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                }`}>
-                                  {content.isActive ? 'Active' : 'Inactive'}
-                                </span>
-                              </div>
-                              <div className="space-y-2 mb-3">
-                                <p className="text-sm text-gray-600">
-                                  <span className="font-semibold">Key:</span> {content.key}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                  <span className="font-semibold">Type:</span> {content.type}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                  <span className="font-semibold">Section:</span> {content.section}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                  <span className="font-semibold">Order:</span> {content.order}
-                                </p>
-                                {content.metadata && (
-                                  <p className="text-sm text-gray-600">
-                                    <span className="font-semibold">Metadata:</span> {content.metadata}
-                                  </p>
-                                )}
-                              </div>
-                              <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
-                                <p className="text-xs font-semibold text-gray-700 mb-1">Content Value:</p>
-                                <p className="text-sm text-gray-700 line-clamp-4">
-                                  {content.value}
-                                </p>
-                              </div>
-                              {content.imageUrl && (
-                                <p className="text-xs text-gray-500 mt-2 truncate">
-                                  <span className="font-semibold">Image:</span> {content.imageUrl}
-                                </p>
-                              )}
-                              
-                              <div className="flex gap-2 mt-4">
-                                <button
-                                  onClick={() => {
-                                    setSelectedContent(content);
-                                    // Parse value if it contains || delimiter
-                                    const valueParts = content.value.split('||');
-                                    setContentForm({
-                                      section: content.section,
-                                      key: content.key,
-                                      type: content.type,
-                                      title: content.title || '',
-                                      value: content.value,
-                                      imageUrl: content.imageUrl || '',
-                                      metadata: content.metadata || '',
-                                      order: content.order,
-                                      isActive: content.isActive
-                                    });
-                                    setShowEditContentModal(true);
-                                  }}
-                                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-sm font-semibold"
-                                >
-                                  <i className='bx bx-edit mr-1'></i>Edit
-                                </button>
-                                <button
-                                  onClick={() => handleToggleContentStatus(content.id, content.isActive)}
-                                  className={`flex-1 px-3 py-2 rounded text-sm font-semibold ${
-                                    content.isActive 
-                                      ? 'bg-orange-100 text-orange-700 hover:bg-orange-200' 
-                                      : 'bg-green-100 text-green-700 hover:bg-green-200'
-                                  }`}
-                                >
-                                  {content.isActive ? 'Deactivate' : 'Activate'}
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteContent(content.id)}
-                                  className="bg-red-100 text-red-700 hover:bg-red-200 px-3 py-2 rounded text-sm font-semibold"
-                                >
-                                  <i className='bx bx-trash'></i>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
+                    <div className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-gray-200">
+                      <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-gray-200">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Image</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Section</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title/Key</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Content Preview</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {contentItems
+                              .filter(c => selectedSection === 'all' || c.section === selectedSection)
+                              .sort((a, b) => {
+                                if (a.section === b.section) return a.order - b.order;
+                                return a.section.localeCompare(b.section);
+                              })
+                              .map((content) => (
+                                <tr key={content.id} className="hover:bg-gray-50 transition-colors">
+                                  <td className="px-4 py-3 whitespace-nowrap">
+                                    {content.imageUrl ? (
+                                      <div className="relative w-16 h-16 rounded overflow-hidden">
+                                        <Image
+                                          src={content.imageUrl}
+                                          alt={content.title || 'Content'}
+                                          fill
+                                          className="object-cover"
+                                        />
+                                      </div>
+                                    ) : (
+                                      <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center">
+                                        <i className='bx bx-image text-gray-400 text-2xl'></i>
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap">
+                                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                                      {content.section === 'area-commands' ? 'Area Commands' : 
+                                       content.section === 'past-commanders' ? 'Past Commanders' :
+                                       content.section.charAt(0).toUpperCase() + content.section.slice(1)}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="text-sm font-medium text-gray-900">{content.title || content.key}</div>
+                                    <div className="text-xs text-gray-500">{content.key}</div>
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap">
+                                    <span className="text-xs font-medium text-gray-600">{content.type}</span>
+                                  </td>
+                                  <td className="px-4 py-3 max-w-md">
+                                    {content.type === 'json' && content.section === 'area-commands' ? (
+                                      <div className="text-xs text-gray-700">
+                                        {(() => {
+                                          try {
+                                            const data = JSON.parse(content.value);
+                                            return <span className="font-semibold">{data.units?.length || 0} units</span>;
+                                          } catch {
+                                            return <span className="text-red-600">Invalid JSON</span>;
+                                          }
+                                        })()}
+                                      </div>
+                                    ) : content.type === 'profile' ? (
+                                      <div className="text-xs text-gray-700">
+                                        {(() => {
+                                          const parts = content.value.split('||');
+                                          return <span className="font-semibold text-blue-600">{parts[0]}</span>;
+                                        })()}
+                                      </div>
+                                    ) : (
+                                      <div className="text-xs text-gray-700 line-clamp-2">
+                                        {content.value.substring(0, 80)}...
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600">
+                                    {content.order}
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap">
+                                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                      content.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                    }`}>
+                                      {content.isActive ? 'Active' : 'Inactive'}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 whitespace-nowrap text-sm">
+                                    <div className="flex gap-2">
+                                      <button
+                                        onClick={() => {
+                                          setSelectedContent(content);
+                                          setContentForm({
+                                            section: content.section,
+                                            key: content.key,
+                                            type: content.type,
+                                            title: content.title || '',
+                                            value: content.value,
+                                            imageUrl: content.imageUrl || '',
+                                            metadata: content.metadata || '',
+                                            order: content.order,
+                                            isActive: content.isActive
+                                          });
+                                          setShowEditContentModal(true);
+                                        }}
+                                        className="bg-blue-100 text-blue-700 hover:bg-blue-200 px-3 py-1.5 rounded font-semibold"
+                                        title="Edit"
+                                      >
+                                        <i className='bx bx-edit'></i>
+                                      </button>
+                                      <button
+                                        onClick={() => handleToggleContentStatus(content.id, content.isActive)}
+                                        className={`px-3 py-1.5 rounded font-semibold ${
+                                          content.isActive 
+                                            ? 'bg-orange-100 text-orange-700 hover:bg-orange-200' 
+                                            : 'bg-green-100 text-green-700 hover:bg-green-200'
+                                        }`}
+                                        title={content.isActive ? 'Deactivate' : 'Activate'}
+                                      >
+                                        <i className={`bx ${content.isActive ? 'bx-hide' : 'bx-show'}`}></i>
+                                      </button>
+                                      <button
+                                        onClick={() => handleDeleteContent(content.id)}
+                                        className="bg-red-100 text-red-700 hover:bg-red-200 px-3 py-1.5 rounded font-semibold"
+                                        title="Delete"
+                                      >
+                                        <i className='bx bx-trash'></i>
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -3837,7 +4051,7 @@ export default function AdminDashboard() {
               <p className="text-gray-700">Current Rank: <span className="font-bold text-blue-600">{selectedMember.rank}</span></p>
               <p className="text-gray-700">Select new rank for {selectedMember.name}:</p>
               <div className="space-y-2">
-                {['CADET', 'RECRUIT', 'MEMBER', 'OFFICER', 'COMMANDER', 'SENIOR_COMMANDER'].map((rank) => (
+                {['PRIVATE', 'LANCE CORPRAL', 'CORPRAL', 'SERGENT', 'INSPECTOR', 'CHIEF INSPECTOR', 'ASSISTANT SUPRINTENDENT OF MOW 1', 'ASSISTANT SUPRINTENDENT OF MOW 2','DEPUTY SUPRINTENDENT','SUPRINTENDENT', 'CHIEF SUPRINTENDEN', 'ASSISTANT MOW COMMANDER', 'DEPUTY MOW COMMANDER', 'STATE COMMANDER', 'ASSISTANT NATIONAL COMMANDER', 'DEPUTY NATIONAL COMMANDER', 'NATIONAL COMMANDER'].map((rank) => (
                   <button
                     key={rank}
                     onClick={() => handleUpgradeMember(rank)}
@@ -3904,45 +4118,243 @@ export default function AdminDashboard() {
       )}
 
       {/* View Report Modal */}
-      {viewReportModal && selectedReport && (
+      {viewReportModal && selectedReport && reportDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-white">Report Details</h2>
+                <button onClick={() => { setViewReportModal(false); setReportDetails(null); setReportReplies([]); }} className="text-white hover:bg-blue-800 p-2 rounded">
+                  <i className='bx bx-x text-3xl'></i>
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-6">
+              {/* Report Header */}
+              <div className="bg-blue-50 p-4 rounded-lg">
+                <h3 className="text-2xl font-bold text-gray-900 mb-2">{reportDetails.title}</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-3">
+                  <div>
+                    <p className="text-xs text-gray-600 font-semibold">Submitted By</p>
+                    <p className="text-sm text-gray-900">{reportDetails.user?.fullName}</p>
+                    <p className="text-xs text-gray-600">{reportDetails.user?.rank}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-600 font-semibold">Type</p>
+                    <p className="text-sm text-gray-900">{reportDetails.reportType}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-600 font-semibold">Location</p>
+                    <p className="text-sm text-gray-900">{reportDetails.location || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-600 font-semibold">Status</p>
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold inline-block ${
+                      reportDetails.status === 'PENDING' ? 'bg-orange-100 text-orange-800' :
+                      reportDetails.status === 'APPROVED' ? 'bg-green-100 text-green-800' :
+                      'bg-red-100 text-red-800'
+                    }`}>
+                      {reportDetails.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Report Description */}
+              <div>
+                <div className="flex justify-between items-center mb-2">
+                  <h4 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <i className='bx bx-file-blank'></i>
+                    Report Description
+                  </h4>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleEditReport(selectedReport)}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"
+                    >
+                      <i className='bx bx-edit'></i>
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteReport(reportDetails.id)}
+                      disabled={deletingReportId === reportDetails.id}
+                      className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {deletingReportId === reportDetails.id ? (
+                        <>
+                          <i className='bx bx-loader-alt bx-spin'></i>
+                          Deleting...
+                        </>
+                      ) : (
+                        <>
+                          <i className='bx bx-trash'></i>
+                          Delete
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
+                  <p className="text-gray-800 whitespace-pre-wrap">{reportDetails.description}</p>
+                </div>
+                {reportDetails.participants && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    <strong>Participants:</strong> {reportDetails.participants}
+                  </p>
+                )}
+                <p className="text-xs text-gray-500 mt-2">
+                  Submitted on {new Date(reportDetails.createdAt).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </p>
+              </div>
+
+              {/* Replies Section */}
+              <div>
+                <h4 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                  <i className='bx bx-message-dots'></i>
+                  Replies ({reportReplies.length})
+                </h4>
+                
+                {reportReplies.length > 0 ? (
+                  <div className="space-y-3 mb-4 max-h-64 overflow-y-auto">
+                    {reportReplies.map((reply: any) => (
+                      <div key={reply.id} className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                        <div className="flex justify-between items-start mb-2">
+                          <div>
+                            <p className="font-bold text-gray-900">{reply.user?.fullName}</p>
+                            <p className="text-xs text-gray-600">{reply.user?.rank} • {reply.user?.role}</p>
+                          </div>
+                          <span className="text-xs text-gray-500">
+                            {new Date(reply.createdAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </span>
+                        </div>
+                        <p className="text-gray-800 text-sm">{reply.content}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-4 bg-gray-50 rounded-lg mb-4">
+                    <i className='bx bx-message-x text-3xl text-gray-400 mb-2'></i>
+                    <p className="text-gray-600 text-sm">No replies yet</p>
+                  </div>
+                )}
+
+                {/* Reply Input */}
+                <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Add Reply</label>
+                  <textarea
+                    value={replyContent}
+                    onChange={(e) => setReplyContent(e.target.value)}
+                    placeholder="Type your reply here..."
+                    rows={3}
+                    className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-blue-500 outline-none resize-none"
+                  />
+                  <button
+                    onClick={handleSubmitReply}
+                    disabled={submittingReply || !replyContent.trim()}
+                    className="mt-3 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    {submittingReply ? (
+                      <>
+                        <i className='bx bx-loader-alt bx-spin'></i>
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <i className='bx bx-send'></i>
+                        Send Reply
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Report Modal */}
+      {showEditReportModal && reportDetails && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-2xl">
               <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-bold text-white">Report Details</h2>
-                <button onClick={() => setViewReportModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
+                <h2 className="text-2xl font-bold text-white">Edit Report</h2>
+                <button onClick={() => setShowEditReportModal(false)} className="text-white hover:bg-blue-800 p-2 rounded">
                   <i className='bx bx-x text-3xl'></i>
                 </button>
               </div>
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <p className="text-sm text-gray-600 font-semibold">Title</p>
-                <p className="text-lg text-gray-900">{selectedReport.title}</p>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Title</label>
+                <input
+                  type="text"
+                  value={editReportForm.title}
+                  onChange={(e) => setEditReportForm({ ...editReportForm, title: e.target.value })}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Submitted By</p>
-                  <p className="text-lg text-gray-900">{selectedReport.memberName}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Type</p>
-                  <p className="text-lg text-gray-900">{selectedReport.type}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Date</p>
-                  <p className="text-lg text-gray-900">{selectedReport.date}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 font-semibold">Status</p>
-                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                    selectedReport.status === 'Pending' ? 'bg-orange-100 text-orange-800' :
-                    selectedReport.status === 'Approved' ? 'bg-green-100 text-green-800' :
-                    'bg-red-100 text-red-800'
-                  }`}>
-                    {selectedReport.status}
-                  </span>
-                </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Report Type</label>
+                <select
+                  value={editReportForm.reportType}
+                  onChange={(e) => setEditReportForm({ ...editReportForm, reportType: e.target.value })}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                >
+                  <option value="MONTHLY">Monthly</option>
+                  <option value="TRAINING">Training</option>
+                  <option value="COMMUNITY">Community</option>
+                  <option value="EVENT">Event</option>
+                  <option value="INCIDENT">Incident</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+                <input
+                  type="text"
+                  value={editReportForm.location}
+                  onChange={(e) => setEditReportForm({ ...editReportForm, location: e.target.value })}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+                <textarea
+                  value={editReportForm.description}
+                  onChange={(e) => setEditReportForm({ ...editReportForm, description: e.target.value })}
+                  rows={6}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none resize-none"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={handleUpdateReport}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold"
+                >
+                  Update Report
+                </button>
+                <button
+                  onClick={() => setShowEditReportModal(false)}
+                  className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 py-3 rounded-lg font-semibold"
+                >
+                  Cancel
+                </button>
               </div>
             </div>
           </div>
@@ -4139,12 +4551,20 @@ export default function AdminDashboard() {
                   onChange={(e) => setContentForm({...contentForm, value: e.target.value})}
                   className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
                   rows={6}
-                  placeholder="For profiles, separate subtitle and description with || (e.g., Position Title||Full description here)"
+                  placeholder={
+                    contentForm.type === 'profile' ? 'Position Title||Full description here' :
+                    contentForm.section === 'area-commands' ? '{"units": ["Unit Name 1", "Unit Name 2"]}' :
+                    contentForm.section === 'contact' ? 'Email, phone, or address' :
+                    'Enter content here...'
+                  }
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  {contentForm.type === 'profile' && 'Format: Subtitle||Description'}
-                  {contentForm.type === 'html' && 'Use HTML tags as needed'}
-                  {contentForm.type === 'json' && 'Must be valid JSON'}
+                  {contentForm.type === 'profile' && '📌 Format: Subtitle||Description (e.g., "State Commander||John has served for 10 years...")'}
+                  {contentForm.type === 'html' && '📌 You can use HTML tags for rich formatting'}
+                  {contentForm.type === 'json' && contentForm.section === 'area-commands' && '📌 Format: {"units": ["Unit 1", "Unit 2"]} - List all units under this area command'}
+                  {contentForm.type === 'json' && contentForm.section !== 'area-commands' && '📌 Must be valid JSON format'}
+                  {contentForm.type === 'text' && contentForm.section === 'contact' && '📌 Enter contact information (email, phone, address, etc.)'}
+                  {contentForm.type === 'text' && contentForm.section === 'about' && '📌 Enter information about your organization'}
                 </p>
               </div>
 
@@ -4299,10 +4719,20 @@ export default function AdminDashboard() {
                   onChange={(e) => setContentForm({...contentForm, value: e.target.value})}
                   className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 outline-none"
                   rows={6}
-                  placeholder="Content value"
+                  placeholder={
+                    contentForm.type === 'profile' ? 'Position Title||Full description here' :
+                    contentForm.section === 'area-commands' ? '{"units": ["Unit Name 1", "Unit Name 2"]}' :
+                    contentForm.section === 'contact' ? 'Email, phone, or address' :
+                    'Enter content here...'
+                  }
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  {contentForm.type === 'profile' && 'Format: Subtitle||Description'}
+                  {contentForm.type === 'profile' && '📌 Format: Subtitle||Description (e.g., "State Commander||John has served for 10 years...")'}
+                  {contentForm.type === 'html' && '📌 You can use HTML tags for rich formatting'}
+                  {contentForm.type === 'json' && contentForm.section === 'area-commands' && '📌 Format: {"units": ["Unit 1", "Unit 2"]} - List all units under this area command'}
+                  {contentForm.type === 'json' && contentForm.section !== 'area-commands' && '📌 Must be valid JSON format'}
+                  {contentForm.type === 'text' && contentForm.section === 'contact' && '📌 Enter contact information (email, phone, address, etc.)'}
+                  {contentForm.type === 'text' && contentForm.section === 'about' && '📌 Enter information about your organization'}
                 </p>
               </div>
 
@@ -4460,15 +4890,28 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
-                  <input
-                    type="text"
-                    value={eventForm.location}
-                    onChange={(e) => setEventForm({...eventForm, location: e.target.value})}
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Event Scope *</label>
+                  <select
+                    value={eventForm.scope}
+                    onChange={(e) => setEventForm({...eventForm, scope: e.target.value})}
                     className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
-                    placeholder="Enter location"
-                  />
+                  >
+                    <option value="STATE">State Level</option>
+                    <option value="AREA">Area Command</option>
+                    <option value="UNIT">Unit Command</option>
+                  </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+                <input
+                  type="text"
+                  value={eventForm.location}
+                  onChange={(e) => setEventForm({...eventForm, location: e.target.value})}
+                  className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-blue-500 outline-none"
+                  placeholder="Enter location"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -4640,26 +5083,67 @@ export default function AdminDashboard() {
                       return;
                     }
                     try {
-                      const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
+                      // Try to get user from either adminUser or user in localStorage
+                      const adminUser = JSON.parse(localStorage.getItem('adminUser') || '{}');
+                      const regularUser = JSON.parse(localStorage.getItem('user') || '{}');
+                      const user = adminUser.fullName ? adminUser : regularUser;
+                      
+                      const eventData = {
+                        ...eventForm,
+                        createdBy: user.fullName || 'Admin'
+                      };
+                      
+                      console.log('Creating event with data:', eventData);
+                      console.log('User found:', user);
+                      
                       const res = await fetch('/api/events', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          ...eventForm,
-                          createdBy: user.fullName || 'Admin'
-                        })
+                        body: JSON.stringify(eventData)
                       });
+                      
+                      let result;
+                      try {
+                        result = await res.json();
+                      } catch (e) {
+                        console.error('Failed to parse response:', e);
+                        result = { error: 'Invalid server response' };
+                      }
+                      
+                      console.log('API response:', result);
+                      console.log('Response status:', res.status);
+                      
                       if (res.ok) {
                         showToast('Event created successfully', 'success');
                         setShowAddEventModal(false);
+                        // Reset form
+                        setEventForm({
+                          title: '',
+                          description: '',
+                          location: '',
+                          eventDate: '',
+                          eventTime: '',
+                          eventType: 'MEETING',
+                          scope: 'STATE',
+                          areaCommand: '',
+                          imageUrl: '',
+                          carouselImages: []
+                        });
+                        // Refresh events list
                         const eventsRes = await fetch('/api/events');
                         const eventsData = await eventsRes.json();
-                        if (Array.isArray(eventsData)) setEvents(eventsData);
+                        if (eventsData.events && Array.isArray(eventsData.events)) {
+                          setEvents(eventsData.events);
+                        } else if (Array.isArray(eventsData)) {
+                          setEvents(eventsData);
+                        }
                       } else {
-                        showToast('Failed to create event', 'error');
+                        console.error('Failed to create event:', result);
+                        showToast(result.error || 'Failed to create event', 'error');
                       }
                     } catch (error) {
-                      showToast('Error creating event', 'error');
+                      console.error('Error creating event:', error);
+                      showToast(`Error creating event: ${error}`, 'error');
                     }
                   }}
                   className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all"
@@ -4906,16 +5390,25 @@ export default function AdminDashboard() {
                           ...eventForm
                         })
                       });
+                      
+                      const result = await res.json();
+                      
                       if (res.ok) {
                         showToast('Event updated successfully', 'success');
                         setShowEditEventModal(false);
+                        // Refresh events list
                         const eventsRes = await fetch('/api/events');
                         const eventsData = await eventsRes.json();
-                        if (Array.isArray(eventsData)) setEvents(eventsData);
+                        if (eventsData.events && Array.isArray(eventsData.events)) {
+                          setEvents(eventsData.events);
+                        } else if (Array.isArray(eventsData)) {
+                          setEvents(eventsData);
+                        }
                       } else {
-                        showToast('Failed to update event', 'error');
+                        showToast(result.error || 'Failed to update event', 'error');
                       }
                     } catch (error) {
+                      console.error('Error updating event:', error);
                       showToast('Error updating event', 'error');
                     }
                   }}
