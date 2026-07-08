@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
 
@@ -75,13 +74,14 @@ export default function SignUp() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    
+
     // Validate passwords match
     if (formData.password !== formData.confirmPassword) {
       alert("Passwords do not match!");
       return;
     }
+
+    setIsLoading(true);
 
     console.log('Submitting registration...', formData);
 
@@ -180,7 +180,6 @@ export default function SignUp() {
       </div>
       
       {/* Navigation */}
-      <Navbar />
       
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center px-4 py-12">
         <div className="max-w-4xl w-full">

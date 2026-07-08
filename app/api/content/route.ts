@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 // GET - Fetch content by section or all content
 export async function GET(request: NextRequest) {
@@ -40,6 +41,9 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new content
 export async function POST(request: NextRequest) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { section, key, type, title, value, imageUrl, metadata, order, isActive } = body;
@@ -85,6 +89,9 @@ export async function POST(request: NextRequest) {
 
 // PATCH - Update existing content
 export async function PATCH(request: NextRequest) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { id, section, key, type, title, value, imageUrl, metadata, order, isActive } = body;
@@ -132,6 +139,9 @@ export async function PATCH(request: NextRequest) {
 
 // DELETE - Delete content
 export async function DELETE(request: NextRequest) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

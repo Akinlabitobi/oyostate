@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
 
@@ -14,7 +13,6 @@ export default function AboutUs() {
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
       </div>
 
-      <Navbar />
 
       {/* Hero Section */}
       <div className="relative h-[500px] w-full overflow-hidden">

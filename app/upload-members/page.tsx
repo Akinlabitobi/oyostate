@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 export default function UploadMembers() {
   const [uploadMethod, setUploadMethod] = useState<'csv' | 'manual'>('manual');
@@ -112,13 +112,19 @@ export default function UploadMembers() {
     try {
       const response = await fetch('/api/members/bulk-upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ members }),
       });
 
       const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.error || 'Failed to upload members');
+        return;
+      }
+
       setResults(data);
-      
+
       if (data.results.successful.length > 0) {
         alert(`Successfully uploaded ${data.results.successful.length} members!`);
         setMembers([]);
@@ -156,7 +162,6 @@ export default function UploadMembers() {
       <div className="logo">
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
       </div>
-      <Navbar />
 
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">

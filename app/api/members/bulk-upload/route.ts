@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { requireAdmin } from '@/lib/auth';
 
 export async function POST(request: Request) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { members } = await request.json();
 

@@ -1,17 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { requireAuth } from '@/lib/auth';
+
+const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'STATE_COMMANDER', 'AREA_COMMANDER'];
 
 // GET - Get user profile by email (for logged-in user)
 export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const email = searchParams.get('email');
-    
+
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
-    
+
+    if (auth.email !== email && !ADMIN_ROLES.includes(auth.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const user = await prisma.user.findUnique({
       where: { email },
       select: {
@@ -61,14 +71,21 @@ export async function GET(request: NextRequest) {
 
 // PATCH - Update user profile
 export async function PATCH(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { email, ...updates } = body;
-    
+
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 });
     }
-    
+
+    if (auth.email !== email && !ADMIN_ROLES.includes(auth.role)) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     // Check if user exists
     const existingUser = await prisma.user.findUnique({
       where: { email }
@@ -161,14 +178,21 @@ export async function PATCH(request: NextRequest) {
 
 // POST - Change password
 export async function POST(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { email, currentPassword, newPassword } = body;
-    
+
     if (!email || !currentPassword || !newPassword) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
     }
-    
+
+    if (auth.email !== email) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     if (newPassword.length < 6) {
       return NextResponse.json({ error: 'New password must be at least 6 characters' }, { status: 400 });
     }

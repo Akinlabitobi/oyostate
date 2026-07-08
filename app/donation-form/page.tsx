@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 export default function DonationForm() {
   const [formData, setFormData] = useState({
@@ -63,7 +63,7 @@ export default function DonationForm() {
     try {
       const response = await fetch('/api/donations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           ...formData,
           recordedBy: userInfo?.fullName || 'Unknown',
@@ -105,7 +105,6 @@ export default function DonationForm() {
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
       </div>
       
-      <Navbar />
 
       {/* Toast Notification */}
       {toast.show && (

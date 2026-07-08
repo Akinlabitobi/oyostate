@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuth, requireOfficer } from '@/lib/auth';
 
 export async function POST(request: Request) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { attendanceRecords, markedBy } = body;
@@ -29,6 +33,9 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const date = searchParams.get('date');

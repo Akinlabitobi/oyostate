@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile } from 'fs/promises';
-import { existsSync, mkdirSync } from 'fs';
-import path from 'path';
+import { requireAuth } from '@/lib/auth';
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 export async function POST(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;
-    
+
     if (!file) {
       return NextResponse.json(
         { error: 'No file uploaded' },
@@ -15,29 +18,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get file extension
-    const fileExtension = file.name.split('.').pop();
-    // Generate unique filename
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExtension}`;
-    
-    // Convert file to buffer
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // Save to public/uploads directory
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
-    const filePath = path.join(uploadDir, fileName);
-    
-    // Create directory if it doesn't exist
-    if (!existsSync(uploadDir)) {
-      mkdirSync(uploadDir, { recursive: true });
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json(
+        { error: 'File is too large. Maximum size is 5MB.' },
+        { status: 400 }
+      );
     }
 
-    await writeFile(filePath, buffer);
+    // Store as a base64 data URL instead of writing to disk — the app's
+    // serverless deploy target (Vercel) has a read-only/ephemeral filesystem,
+    // so files saved to public/uploads never survive past the request.
+    const bytes = await file.arrayBuffer();
+    const base64 = Buffer.from(bytes).toString('base64');
+    const url = `data:${file.type};base64,${base64}`;
 
-    // Return the public URL
-    const url = `/uploads/${fileName}`;
-    
     return NextResponse.json({ url }, { status: 200 });
   } catch (error) {
     console.error('Error uploading file:', error);

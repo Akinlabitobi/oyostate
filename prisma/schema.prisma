@@ -7,6 +7,7 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -31,6 +32,8 @@ model User {
   role          Role      @default(MEMBER)
   rank          Rank      @default(PRIVATE)
   status        Status    @default(ACTIVE)
+  otpCode       String?
+  otpExpiresAt  DateTime?
   position      String?
   yearOfRankConfirmation String?
   yearOfIntake  String?
@@ -473,20 +476,20 @@ model Event {
   eventDate   DateTime
   eventTime   String?
   eventType   EventType
-  // scope       EventScope @default(STATE) // STATE or AREA level event - TEMPORARILY COMMENTED OUT
-  // areaCommand String?   // Required if scope is AREA - TEMPORARILY COMMENTED OUT
+  scope       EventScope @default(STATE) // STATE or AREA level event
+  areaCommand String?   // Required if scope is AREA
   imageUrl    String?
   carouselImages String[] // Array of image URLs for carousel
   isActive    Boolean  @default(true)
-  
+
   createdBy   String
-  
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
+
   @@index([eventDate])
   @@index([isActive])
-  // @@index([scope]) - TEMPORARILY COMMENTED OUT
+  @@index([scope])
 }
 
 enum EventScope {

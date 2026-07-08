@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuth, requireOfficer, requireAdmin } from '@/lib/auth';
 
 // GET - Fetch finance contributions for a commander
 export async function GET(request: Request) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
@@ -35,6 +39,9 @@ export async function GET(request: Request) {
 
 // POST - Create new finance contribution
 export async function POST(request: Request) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { 
@@ -78,6 +85,9 @@ export async function POST(request: Request) {
 
 // DELETE - Delete finance record
 export async function DELETE(request: Request) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

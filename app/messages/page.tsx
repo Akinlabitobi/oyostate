@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 export default function Messages() {
   const [messages, setMessages] = useState<any[]>([]);
@@ -38,7 +38,7 @@ export default function Messages() {
   }, []);
 
   const fetchMessages = (uid: string) => {
-    fetch(`/api/messages?userId=${uid}`)
+    fetch(`/api/messages?userId=${uid}`, { headers: getAuthHeaders() })
       .then(res => res.json())
       .then(data => {
         if (data.messages) {
@@ -76,7 +76,7 @@ export default function Messages() {
     try {
       const response = await fetch('/api/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           senderId: userId,
           title: messageForm.title,
@@ -130,7 +130,7 @@ export default function Messages() {
     try {
       const response = await fetch('/api/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           senderId: userId,
           title: `Re: ${replyToMessage.title}`,
@@ -196,7 +196,6 @@ export default function Messages() {
       <div className="logo">
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
       </div>
-      <Navbar />
 
       {/* Toast Notification */}
       {toast && (

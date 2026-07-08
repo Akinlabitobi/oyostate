@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 // GET all events or upcoming events
 export async function GET(request: Request) {
@@ -21,14 +22,13 @@ export async function GET(request: Request) {
       };
     }
 
-    // TODO: Re-enable scope filtering after database migration
     // Filter by area command - show STATE events and events for user's area
-    // if (areaCommand) {
-    //   whereClause.OR = [
-    //     { scope: 'STATE' }, // All state-level events
-    //     { scope: 'AREA', areaCommand: areaCommand }, // Area-specific events for user's area
-    //   ];
-    // }
+    if (areaCommand) {
+      whereClause.OR = [
+        { scope: 'STATE' }, // All state-level events
+        { scope: 'AREA', areaCommand: areaCommand }, // Area-specific events for user's area
+      ];
+    }
 
     const events = await prisma.event.findMany({
       where: whereClause,
@@ -51,7 +51,10 @@ export async function GET(request: Request) {
 // POST create a new event
 export async function POST(request: Request) {
   console.log('=== POST /api/events called ===');
-  
+
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     let body;
     try {
@@ -91,8 +94,7 @@ export async function POST(request: Request) {
     }
 
     console.log('🔄 Attempting to create event in database...');
-    
-    // Create event without scope for now (will use database default)
+
     const event = await prisma.event.create({
       data: {
         title,
@@ -101,6 +103,8 @@ export async function POST(request: Request) {
         eventDate: new Date(eventDate),
         eventTime: eventTime || null,
         eventType,
+        scope: scope || 'STATE',
+        areaCommand: scope === 'AREA' ? areaCommand : null,
         imageUrl: imageUrl || null,
         carouselImages: carouselImages || [],
         createdBy,
@@ -134,6 +138,9 @@ export async function POST(request: Request) {
 
 // PATCH update an event
 export async function PATCH(request: Request) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { id, ...updateData } = body;
@@ -170,6 +177,9 @@ export async function PATCH(request: Request) {
 
 // DELETE an event
 export async function DELETE(request: Request) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

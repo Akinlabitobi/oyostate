@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 const areaCommandsList = [
   "AFIJIO", "AKINYELE", "ATIBA", "ATISBO", "EGBEDA", "IBADAN NORTH",
@@ -191,13 +191,40 @@ export default function AreaCommands() {
   });
   const [newUnit, setNewUnit] = useState("");
   const [toast, setToast] = useState<{show: boolean, message: string, type: 'success' | 'error'}>({show: false, message: '', type: 'success'});
+  const [contentIds, setContentIds] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    const adminUser = localStorage.getItem('adminUser');
     const user = localStorage.getItem('user');
-    if (user) {
-      const userData = JSON.parse(user);
-      setIsAdmin(userData.role === 'ADMIN' || userData.role === 'SUPER_ADMIN');
-    }
+    const userData = JSON.parse(adminUser || user || '{}');
+    setIsAdmin(userData.role === 'ADMIN' || userData.role === 'SUPER_ADMIN');
+
+    // Load any saved overrides for area commanders
+    fetch('/api/content?section=area-commands', { headers: getAuthHeaders() })
+      .then(res => res.json())
+      .then((rows: any[]) => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+
+        const idsByKey: Record<string, string> = {};
+        const overridesByKey: Record<string, any> = {};
+        rows.forEach((row) => {
+          idsByKey[row.key] = row.id;
+          try {
+            overridesByKey[row.key] = JSON.parse(row.value);
+          } catch {
+            // ignore malformed rows
+          }
+        });
+        setContentIds(idsByKey);
+
+        setCommanders((prev) =>
+          prev.map((area) => {
+            const override = overridesByKey[area.name];
+            return override ? { ...area, ...override } : area;
+          })
+        );
+      })
+      .catch((error) => console.error('Error loading area command overrides:', error));
   }, []);
 
   const showToast = (message: string, type: 'success' | 'error') => {
@@ -217,17 +244,56 @@ export default function AreaCommands() {
     setEditMode(true);
   };
 
-  const handleSave = () => {
-    if (editingIndex !== null) {
-      const updated = [...commanders];
-      updated[editingIndex] = {
-        ...updated[editingIndex],
-        ...editForm
-      };
-      setCommanders(updated);
+  const handleSave = async () => {
+    if (editingIndex === null) return;
+
+    const original = commanders[editingIndex];
+    const updated = { ...original, ...editForm };
+    const value = JSON.stringify({
+      commander: updated.commander,
+      role: updated.role,
+      image: updated.image,
+      units: updated.units,
+    });
+    const existingId = contentIds[original.name];
+
+    try {
+      const response = existingId
+        ? await fetch('/api/content', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({ id: existingId, value, imageUrl: updated.image }),
+          })
+        : await fetch('/api/content', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({
+              section: 'area-commands',
+              key: original.name,
+              type: 'json',
+              value,
+              imageUrl: updated.image,
+            }),
+          });
+
+      if (!response.ok) {
+        const data = await response.json();
+        showToast(data.error || 'Failed to save area command', 'error');
+        return;
+      }
+
+      const saved = await response.json();
+      setContentIds((prev) => ({ ...prev, [original.name]: saved.id }));
+
+      const newCommanders = [...commanders];
+      newCommanders[editingIndex] = updated;
+      setCommanders(newCommanders);
       showToast('Area command updated successfully', 'success');
       setEditMode(false);
       setEditingIndex(null);
+    } catch (error) {
+      console.error('Error saving area command:', error);
+      showToast('Failed to save area command', 'error');
     }
   };
 
@@ -265,7 +331,6 @@ export default function AreaCommands() {
       </div>
       
       {/* Navigation */}
-      <Navbar />
       
       <div className="p-6 relative">
         <div className="mb-4">

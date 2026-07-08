@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 // Area Commands and their Unit Commands (from area-commands page)
 const areaCommandsData: Record<string, string[]> = {
@@ -200,7 +200,7 @@ export default function Profile() {
             .catch(err => console.error('Error fetching activities:', err));
 
           // Fetch upcoming events for user's area and state
-          fetch(`/api/events?upcoming=true&areaCommand=${user.areaCommand || ''}`)
+          fetch(`/api/events?upcoming=true&areaCommand=${user.areaCommand || ''}`, { headers: getAuthHeaders() })
             .then(res => res.json())
             .then(data => {
               if (data.events && Array.isArray(data.events)) {
@@ -229,7 +229,7 @@ export default function Profile() {
           }
 
           // Fetch finance records for this user
-          fetch(`/api/finance?userId=${user.id}`)
+          fetch(`/api/finance?userId=${user.id}`, { headers: getAuthHeaders() })
             .then(res => res.json())
             .then(data => {
               if (Array.isArray(data)) {
@@ -239,7 +239,7 @@ export default function Profile() {
             .catch(err => console.error('Error fetching finance records:', err));
 
           // Fetch donations from this user
-          fetch(`/api/donations?userId=${user.id}`)
+          fetch(`/api/donations?userId=${user.id}`, { headers: getAuthHeaders() })
             .then(res => res.json())
             .then(data => {
               if (Array.isArray(data)) {
@@ -249,7 +249,7 @@ export default function Profile() {
             .catch(err => console.error('Error fetching donations:', err));
 
           // Fetch disciplinary actions for this user
-          fetch(`/api/disciplinary?userId=${user.id}`)
+          fetch(`/api/disciplinary?userId=${user.id}`, { headers: getAuthHeaders() })
             .then(res => res.json())
             .then(data => {
               if (Array.isArray(data)) {
@@ -260,7 +260,7 @@ export default function Profile() {
 
           // Fetch commander attendance records if user is a commander
           if (isAreaCommander || isUnitLeader) {
-            fetch(`/api/commander-attendance?userId=${user.id}`)
+            fetch(`/api/commander-attendance?userId=${user.id}`, { headers: getAuthHeaders() })
               .then(res => res.json())
               .then(data => {
                 if (Array.isArray(data)) {
@@ -270,7 +270,7 @@ export default function Profile() {
               .catch(err => console.error('Error fetching commander attendance:', err));
 
             // Fetch commander finance records
-            fetch(`/api/commander-finance?userId=${user.id}`)
+            fetch(`/api/commander-finance?userId=${user.id}`, { headers: getAuthHeaders() })
               .then(res => res.json())
               .then(data => {
                 if (Array.isArray(data)) {
@@ -303,7 +303,7 @@ export default function Profile() {
     try {
       const response = await fetch('/api/profile', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           email: userData.email,
           // Profile Image
@@ -374,7 +374,7 @@ export default function Profile() {
     try {
       const response = await fetch('/api/profile', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           email: userData.email,
           currentPassword: passwordForm.currentPassword,
@@ -453,7 +453,7 @@ export default function Profile() {
     try {
       const response = await fetch('/api/commander-attendance', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           userId,
           areaCommand: userData.areaCommand,
@@ -476,7 +476,7 @@ export default function Profile() {
       });
 
       // Refresh attendance records
-      const recordsRes = await fetch(`/api/commander-attendance?userId=${userId}`);
+      const recordsRes = await fetch(`/api/commander-attendance?userId=${userId}`, { headers: getAuthHeaders() });
       if (recordsRes.ok) {
         const records = await recordsRes.json();
         setCommanderAttendanceRecords(records);
@@ -499,7 +499,7 @@ export default function Profile() {
     try {
       const response = await fetch('/api/commander-finance', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           userId,
           areaCommand: userData.areaCommand,
@@ -523,7 +523,7 @@ export default function Profile() {
       });
 
       // Refresh finance records
-      const recordsRes = await fetch(`/api/commander-finance?userId=${userId}`);
+      const recordsRes = await fetch(`/api/commander-finance?userId=${userId}`, { headers: getAuthHeaders() });
       if (recordsRes.ok) {
         const records = await recordsRes.json();
         setCommanderFinanceRecords(records);
@@ -562,7 +562,6 @@ export default function Profile() {
       </div>
       
       {/* Navigation */}
-      <Navbar />
       
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
         <div className="max-w-6xl mx-auto">

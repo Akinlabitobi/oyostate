@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuth, requireOfficer, requireAdmin } from '@/lib/auth';
 
 // GET - Fetch donations
 export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const userId = searchParams.get('userId');
@@ -60,6 +64,9 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new donation record
 export async function POST(request: NextRequest) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const {
@@ -126,6 +133,9 @@ export async function POST(request: NextRequest) {
 
 // PATCH - Update donation record
 export async function PATCH(request: NextRequest) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { id, ...updateData } = body;
@@ -172,6 +182,9 @@ export async function PATCH(request: NextRequest) {
 
 // DELETE - Delete donation record
 export async function DELETE(request: NextRequest) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const id = searchParams.get('id');

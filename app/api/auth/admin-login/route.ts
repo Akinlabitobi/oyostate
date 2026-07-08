@@ -2,8 +2,13 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { sendOtpEmail } from '@/lib/mailer';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+
+function generateOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
 
 export async function POST(request: Request) {
   try {
@@ -92,35 +97,31 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generate JWT token
-    const token = jwt.sign(
-      { 
-        userId: user.id, 
-        email: user.email,
-        role: user.role,
-        areaCommand: user.areaCommand,
-        position: user.position
-      },
-      JWT_SECRET,
-      { expiresIn: '8h' }
-    );
+    // Generate and email a one-time verification code instead of logging in directly
+    const otpCode = generateOtp();
+    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    // Return admin info without password
-    const adminData = {
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      areaCommand: user.areaCommand,
-      position: user.position
-    };
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { otpCode, otpExpiresAt },
+    });
 
-    console.log(`Admin login successful for ${user.email} (${user.role})`);
+    try {
+      await sendOtpEmail(user.email, otpCode, user.fullName);
+    } catch (emailError) {
+      console.error('Failed to send OTP email:', emailError);
+      return NextResponse.json(
+        { error: 'Could not send verification email. Please try again.' },
+        { status: 500 }
+      );
+    }
+
+    console.log(`OTP sent for admin ${user.email} (${user.role})`);
 
     return NextResponse.json({
-      token,
-      admin: adminData,
-      message: 'Login successful'
+      requiresOtp: true,
+      email: user.email,
+      message: 'Verification code sent to your email'
     });
 
   } catch (error: any) {

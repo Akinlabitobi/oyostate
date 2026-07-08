@@ -4,9 +4,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 // Universal Area Commands and Unit Commands Data (from area-commands page)
 const areaCommandsData: Record<string, string[]> = {
@@ -376,7 +376,7 @@ export default function AdminDashboard() {
   const fetchUsers = async () => {
     try {
       console.log('Fetching users from API...');
-      const response = await fetch('/api/users');
+      const response = await fetch('/api/users', { headers: getAuthHeaders() });
       console.log('API response status:', response.status);
       const data = await response.json();
       console.log('API response data:', data);
@@ -444,7 +444,7 @@ export default function AdminDashboard() {
   // Fetch reports function (moved outside useEffect for reusability)
   const fetchReports = async () => {
     try {
-      const response = await fetch('/api/reports');
+      const response = await fetch('/api/reports', { headers: getAuthHeaders() });
       const data = await response.json();
       
       if (data.reports) {
@@ -499,7 +499,7 @@ export default function AdminDashboard() {
     
     const fetchFinanceRecords = async () => {
       try {
-        const response = await fetch('/api/finance');
+        const response = await fetch('/api/finance', { headers: getAuthHeaders() });
         const data = await response.json();
         if (Array.isArray(data)) {
           // Filter by area command for AREA_COMMANDER
@@ -519,7 +519,7 @@ export default function AdminDashboard() {
     
     const fetchDonations = async () => {
       try {
-        const response = await fetch('/api/donations');
+        const response = await fetch('/api/donations', { headers: getAuthHeaders() });
         const data = await response.json();
         if (Array.isArray(data)) {
           setDonations(data);
@@ -535,7 +535,7 @@ export default function AdminDashboard() {
     
     const fetchDisciplinaryActions = async () => {
       try {
-        const response = await fetch('/api/disciplinary');
+        const response = await fetch('/api/disciplinary', { headers: getAuthHeaders() });
         const data = await response.json();
         if (Array.isArray(data)) {
           setDisciplinaryActions(data);
@@ -551,7 +551,7 @@ export default function AdminDashboard() {
     
     const fetchFinancialReports = async () => {
       try {
-        const response = await fetch('/api/financial-reports');
+        const response = await fetch('/api/financial-reports', { headers: getAuthHeaders() });
         const data = await response.json();
         if (Array.isArray(data)) {
           // Filter by area command for AREA_COMMANDER
@@ -571,7 +571,7 @@ export default function AdminDashboard() {
     
     const fetchAttendanceRecords = async () => {
       try {
-        const response = await fetch('/api/attendance-records');
+        const response = await fetch('/api/attendance-records', { headers: getAuthHeaders() });
         const data = await response.json();
         if (Array.isArray(data)) {
           // Filter by area command for AREA_COMMANDER
@@ -593,7 +593,7 @@ export default function AdminDashboard() {
       try {
         const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
         if (user.id) {
-          const response = await fetch(`/api/messages?userId=${user.id}`);
+          const response = await fetch(`/api/messages?userId=${user.id}`, { headers: getAuthHeaders() });
           const data = await response.json();
           if (data.messages && Array.isArray(data.messages)) {
             setMessages(data.messages);
@@ -606,7 +606,7 @@ export default function AdminDashboard() {
 
     const fetchEvents = async () => {
       try {
-        const response = await fetch('/api/events');
+        const response = await fetch('/api/events', { headers: getAuthHeaders() });
         const data = await response.json();
         if (data.events && Array.isArray(data.events)) {
           setEvents(data.events);
@@ -624,7 +624,7 @@ export default function AdminDashboard() {
 
     const fetchContent = async () => {
       try {
-        const response = await fetch('/api/content');
+        const response = await fetch('/api/content', { headers: getAuthHeaders() });
         const data = await response.json();
         if (Array.isArray(data)) {
           setContentItems(data);
@@ -724,7 +724,7 @@ export default function AdminDashboard() {
       }
       const response = await fetch('/api/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           senderId: adminUserData.id,
           title: 'Admin Notification',
@@ -742,7 +742,7 @@ export default function AdminDashboard() {
         // Refresh messages list
         const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
         if (user.id) {
-          const messagesRes = await fetch(`/api/messages?userId=${user.id}`);
+          const messagesRes = await fetch(`/api/messages?userId=${user.id}`, { headers: getAuthHeaders() });
           const messagesData = await messagesRes.json();
           if (messagesData.messages) {
             setMessages(messagesData.messages);
@@ -772,7 +772,7 @@ export default function AdminDashboard() {
       
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify(selectedContent ? 
           { ...contentForm, id: selectedContent.id } : 
           contentForm
@@ -785,7 +785,7 @@ export default function AdminDashboard() {
         setShowEditContentModal(false);
         
         // Refresh content list
-        const contentResponse = await fetch('/api/content');
+        const contentResponse = await fetch('/api/content', { headers: getAuthHeaders() });
         const contentData = await contentResponse.json();
         if (Array.isArray(contentData)) setContentItems(contentData);
       } else {
@@ -805,12 +805,13 @@ export default function AdminDashboard() {
     
     try {
       const response = await fetch(`/api/content?id=${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getAuthHeaders()
       });
 
       if (response.ok) {
         showToast('Content deleted successfully', 'success');
-        const contentResponse = await fetch('/api/content');
+        const contentResponse = await fetch('/api/content', { headers: getAuthHeaders() });
         const contentData = await contentResponse.json();
         if (Array.isArray(contentData)) setContentItems(contentData);
       } else {
@@ -826,13 +827,13 @@ export default function AdminDashboard() {
     try {
       const response = await fetch('/api/content', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ id, isActive: !currentStatus })
       });
 
       if (response.ok) {
         showToast(`Content ${!currentStatus ? 'activated' : 'deactivated'}`, 'success');
-        const contentResponse = await fetch('/api/content');
+        const contentResponse = await fetch('/api/content', { headers: getAuthHeaders() });
         const contentData = await contentResponse.json();
         if (Array.isArray(contentData)) setContentItems(contentData);
       }
@@ -890,7 +891,7 @@ export default function AdminDashboard() {
 
   // Helper function to refresh members list
   const refreshMembers = async () => {
-    const usersResponse = await fetch('/api/users');
+    const usersResponse = await fetch('/api/users', { headers: getAuthHeaders() });
     const usersData = await usersResponse.json();
     if (usersData.users) {
       const transformedMembers = usersData.users.map((user: any) => ({
@@ -940,7 +941,7 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`/api/users/${selectedMember?.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify(editForm)
       });
 
@@ -963,7 +964,7 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`/api/users/${selectedMember?.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ rank: newRank })
       });
 
@@ -985,7 +986,8 @@ export default function AdminDashboard() {
     setDeletingMember(true);
     try {
       const response = await fetch(`/api/users/${selectedMember?.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getAuthHeaders()
       });
 
       if (response.ok) {
@@ -1009,7 +1011,7 @@ export default function AdminDashboard() {
     if (action === 'view') {
       // Fetch full report details with replies
       try {
-        const response = await fetch(`/api/reports/${reportId}`);
+        const response = await fetch(`/api/reports/${reportId}`, { headers: getAuthHeaders() });
         if (response.ok) {
           const data = await response.json();
           setReportDetails(data.report);
@@ -1026,7 +1028,7 @@ export default function AdminDashboard() {
         const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
         const response = await fetch(`/api/reports/${reportId}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
           body: JSON.stringify({
             status: action === 'approve' ? 'APPROVED' : 'REJECTED',
             reviewedBy: user.fullName || 'Admin',
@@ -1037,13 +1039,13 @@ export default function AdminDashboard() {
         if (response.ok) {
           showToast(`Report ${action}d successfully`, 'success');
           // Refresh reports list
-          const reportsResponse = await fetch('/api/reports');
+          const reportsResponse = await fetch('/api/reports', { headers: getAuthHeaders() });
           const reportsData = await reportsResponse.json();
           if (reportsData.reports) {
             const transformedReports = reportsData.reports.map((report: any) => ({
               id: report.id,
               memberName: report.user?.fullName || 'Unknown',
-              type: report.type.split('_').map((word: string) => 
+              type: report.reportType.split('_').map((word: string) =>
                 word.charAt(0) + word.slice(1).toLowerCase()
               ).join(' '),
               title: report.title,
@@ -1079,7 +1081,7 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`/api/reports/${reportDetails.id}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           userId: adminUser?.id,
           content: replyContent
@@ -1117,7 +1119,7 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`/api/reports/${reportDetails.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           title: editReportForm.title,
           description: editReportForm.description,
@@ -1130,7 +1132,7 @@ export default function AdminDashboard() {
         showToast('Report updated successfully', 'success');
         setShowEditReportModal(false);
         // Refresh report details
-        const detailsResponse = await fetch(`/api/reports/${reportDetails.id}`);
+        const detailsResponse = await fetch(`/api/reports/${reportDetails.id}`, { headers: getAuthHeaders() });
         if (detailsResponse.ok) {
           const data = await detailsResponse.json();
           setReportDetails(data.report);
@@ -1154,6 +1156,7 @@ export default function AdminDashboard() {
     try {
       const response = await fetch(`/api/reports/${reportId}`, {
         method: 'DELETE',
+        headers: getAuthHeaders(),
       });
 
       if (response.ok) {
@@ -2007,12 +2010,13 @@ export default function AdminDashboard() {
                                         setDeletingMessage({ ...deletingMessage, [msg.id]: true });
                                         try {
                                           const res = await fetch(`/api/messages?id=${msg.id}`, {
-                                            method: 'DELETE'
+                                            method: 'DELETE',
+                                            headers: getAuthHeaders()
                                           });
                                           if (res.ok) {
                                             showToast('Message deleted successfully', 'success');
                                             const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
-                                            const messagesRes = await fetch(`/api/messages?userId=${user.id}`);
+                                            const messagesRes = await fetch(`/api/messages?userId=${user.id}`, { headers: getAuthHeaders() });
                                             const data = await messagesRes.json();
                                             setMessages(data.messages || []);
                                           } else {
@@ -2215,12 +2219,12 @@ export default function AdminDashboard() {
                                           const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
                                           const res = await fetch('/api/finance', {
                                             method: 'PATCH',
-                                            headers: { 'Content-Type': 'application/json' },
+                                            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                                             body: JSON.stringify({ id: record.id, status: 'APPROVED', approvedBy: user.fullName })
                                           });
                                           if (res.ok) {
                                             showToast('Finance record approved', 'success');
-                                            const financeRes = await fetch('/api/finance');
+                                            const financeRes = await fetch('/api/finance', { headers: getAuthHeaders() });
                                             setFinanceRecords(await financeRes.json());
                                           }
                                         } catch (error) {
@@ -2244,12 +2248,12 @@ export default function AdminDashboard() {
                                         try {
                                           const res = await fetch('/api/finance', {
                                             method: 'PATCH',
-                                            headers: { 'Content-Type': 'application/json' },
+                                            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                                             body: JSON.stringify({ id: record.id, status: 'REJECTED' })
                                           });
                                           if (res.ok) {
                                             showToast('Finance record rejected', 'success');
-                                            const financeRes = await fetch('/api/finance');
+                                            const financeRes = await fetch('/api/finance', { headers: getAuthHeaders() });
                                             setFinanceRecords(await financeRes.json());
                                           }
                                         } catch (error) {
@@ -2275,11 +2279,12 @@ export default function AdminDashboard() {
                                     setFinanceActionLoading({ ...financeActionLoading, [`delete-${record.id}`]: true });
                                     try {
                                       const res = await fetch(`/api/finance?id=${record.id}`, {
-                                        method: 'DELETE'
+                                        method: 'DELETE',
+                                        headers: getAuthHeaders()
                                       });
                                       if (res.ok) {
                                         showToast('Finance record deleted', 'success');
-                                        const financeRes = await fetch('/api/finance');
+                                        const financeRes = await fetch('/api/finance', { headers: getAuthHeaders() });
                                         setFinanceRecords(await financeRes.json());
                                       }
                                     } catch (error) {
@@ -2538,11 +2543,12 @@ export default function AdminDashboard() {
                               setDeletingDisciplinary({ ...deletingDisciplinary, [action.id]: true });
                               try {
                                 const res = await fetch(`/api/disciplinary?id=${action.id}`, {
-                                  method: 'DELETE'
+                                  method: 'DELETE',
+                                  headers: getAuthHeaders()
                                 });
                                 if (res.ok) {
                                   showToast('Disciplinary action deleted successfully', 'success');
-                                  const disciplinaryRes = await fetch('/api/disciplinary');
+                                  const disciplinaryRes = await fetch('/api/disciplinary', { headers: getAuthHeaders() });
                                   setDisciplinaryActions(await disciplinaryRes.json());
                                 } else {
                                   showToast('Error deleting disciplinary action', 'error');
@@ -2578,7 +2584,7 @@ export default function AdminDashboard() {
                                     const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
                                     const res = await fetch('/api/disciplinary', {
                                       method: 'PATCH',
-                                      headers: { 'Content-Type': 'application/json' },
+                                      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                                       body: JSON.stringify({ 
                                         id: action.id, 
                                         status: 'RESOLVED', 
@@ -2588,7 +2594,7 @@ export default function AdminDashboard() {
                                     });
                                     if (res.ok) {
                                       showToast('Disciplinary action resolved', 'success');
-                                      const disciplinaryRes = await fetch('/api/disciplinary');
+                                      const disciplinaryRes = await fetch('/api/disciplinary', { headers: getAuthHeaders() });
                                       setDisciplinaryActions(await disciplinaryRes.json());
                                     }
                                   } catch (error) {
@@ -2616,12 +2622,12 @@ export default function AdminDashboard() {
                                   try {
                                     const res = await fetch('/api/disciplinary', {
                                       method: 'PATCH',
-                                      headers: { 'Content-Type': 'application/json' },
+                                      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                                       body: JSON.stringify({ id: action.id, status: 'DISMISSED' })
                                     });
                                     if (res.ok) {
                                       showToast('Disciplinary action dismissed', 'success');
-                                      const disciplinaryRes = await fetch('/api/disciplinary');
+                                      const disciplinaryRes = await fetch('/api/disciplinary', { headers: getAuthHeaders() });
                                       setDisciplinaryActions(await disciplinaryRes.json());
                                     }
                                   } catch (error) {
@@ -2755,11 +2761,12 @@ export default function AdminDashboard() {
                                     setDeletingFinancialReport({ ...deletingFinancialReport, [report.id]: true });
                                     try {
                                       const res = await fetch(`/api/financial-reports?id=${report.id}`, {
-                                        method: 'DELETE'
+                                        method: 'DELETE',
+                                        headers: getAuthHeaders()
                                       });
                                       if (res.ok) {
                                         showToast('Financial report deleted', 'success');
-                                        const reportsRes = await fetch('/api/financial-reports');
+                                        const reportsRes = await fetch('/api/financial-reports', { headers: getAuthHeaders() });
                                         setFinancialReports(await reportsRes.json());
                                       }
                                     } catch (error) {
@@ -2863,11 +2870,11 @@ export default function AdminDashboard() {
                                       if (!confirm(`Are you sure you want to delete all ${records.length} attendance records for ${date}? This cannot be undone.`)) return;
                                       try {
                                         const deletePromises = records.map((r: any) => 
-                                          fetch(`/api/attendance-records?id=${r.id}`, { method: 'DELETE' })
+                                          fetch(`/api/attendance-records?id=${r.id}`, { method: 'DELETE', headers: getAuthHeaders() })
                                         );
                                         await Promise.all(deletePromises);
                                         showToast(`Deleted ${records.length} attendance records for ${date}`, 'success');
-                                        const attendanceRes = await fetch('/api/attendance-records');
+                                        const attendanceRes = await fetch('/api/attendance-records', { headers: getAuthHeaders() });
                                         setAttendanceRecords(await attendanceRes.json());
                                       } catch (error) {
                                         showToast('Error deleting attendance records', 'error');
@@ -2969,11 +2976,12 @@ export default function AdminDashboard() {
                                                 setDeletingAttendance({ ...deletingAttendance, [record.id]: true });
                                                 try {
                                                   const res = await fetch(`/api/attendance-records?id=${record.id}`, {
-                                                    method: 'DELETE'
+                                                    method: 'DELETE',
+                                                    headers: getAuthHeaders()
                                                   });
                                                   if (res.ok) {
                                                     showToast('Attendance record deleted successfully', 'success');
-                                                    const attendanceRes = await fetch('/api/attendance-records');
+                                                    const attendanceRes = await fetch('/api/attendance-records', { headers: getAuthHeaders() });
                                                     setAttendanceRecords(await attendanceRes.json());
                                                   } else {
                                                     showToast('Error deleting attendance record', 'error');
@@ -3127,12 +3135,12 @@ export default function AdminDashboard() {
                                       try {
                                         const res = await fetch('/api/events', {
                                           method: 'PATCH',
-                                          headers: { 'Content-Type': 'application/json' },
+                                          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                                           body: JSON.stringify({ id: event.id, isActive: !event.isActive })
                                         });
                                         if (res.ok) {
                                           showToast(`Event ${event.isActive ? 'deactivated' : 'activated'} successfully`, 'success');
-                                          const eventsRes = await fetch('/api/events');
+                                          const eventsRes = await fetch('/api/events', { headers: getAuthHeaders() });
                                           const eventsData = await eventsRes.json();
                                           if (Array.isArray(eventsData)) setEvents(eventsData);
                                         }
@@ -3150,13 +3158,14 @@ export default function AdminDashboard() {
                                       if (!confirm('Are you sure you want to delete this event?')) return;
                                       try {
                                         const res = await fetch(`/api/events?id=${event.id}`, {
-                                          method: 'DELETE'
+                                          method: 'DELETE',
+                                          headers: getAuthHeaders()
                                         });
                                         const result = await res.json();
                                         if (res.ok) {
                                           showToast('Event deleted successfully', 'success');
                                           // Refresh events list
-                                          const eventsRes = await fetch('/api/events');
+                                          const eventsRes = await fetch('/api/events', { headers: getAuthHeaders() });
                                           const eventsData = await eventsRes.json();
                                           if (eventsData.events && Array.isArray(eventsData.events)) {
                                             setEvents(eventsData.events);
@@ -4452,7 +4461,7 @@ export default function AdminDashboard() {
                     try {
                       const res = await fetch('/api/financial-reports', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify({
                           id: selectedFinancialReport.id,
                           monthlyDues: financialReportEditForm.monthlyDues,
@@ -4465,7 +4474,7 @@ export default function AdminDashboard() {
                       if (res.ok) {
                         showToast('Financial report updated successfully', 'success');
                         setEditFinancialReportModal(false);
-                        const reportsRes = await fetch('/api/financial-reports');
+                        const reportsRes = await fetch('/api/financial-reports', { headers: getAuthHeaders() });
                         setFinancialReports(await reportsRes.json());
                       }
                     } catch (error) {
@@ -4589,6 +4598,7 @@ export default function AdminDashboard() {
                           try {
                             const res = await fetch('/api/upload', {
                               method: 'POST',
+                              headers: getAuthHeaders(),
                               body: formData
                             });
                             const data = await res.json();
@@ -4757,6 +4767,7 @@ export default function AdminDashboard() {
                           try {
                             const res = await fetch('/api/upload', {
                               method: 'POST',
+                              headers: getAuthHeaders(),
                               body: formData
                             });
                             const data = await res.json();
@@ -5104,7 +5115,7 @@ export default function AdminDashboard() {
                       
                       const res = await fetch('/api/events', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify(eventData)
                       });
                       
@@ -5136,7 +5147,7 @@ export default function AdminDashboard() {
                           carouselImages: []
                         });
                         // Refresh events list
-                        const eventsRes = await fetch('/api/events');
+                        const eventsRes = await fetch('/api/events', { headers: getAuthHeaders() });
                         const eventsData = await eventsRes.json();
                         if (eventsData.events && Array.isArray(eventsData.events)) {
                           setEvents(eventsData.events);
@@ -5390,7 +5401,7 @@ export default function AdminDashboard() {
                     try {
                       const res = await fetch('/api/events', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify({
                           id: selectedEvent.id,
                           ...eventForm
@@ -5403,7 +5414,7 @@ export default function AdminDashboard() {
                         showToast('Event updated successfully', 'success');
                         setShowEditEventModal(false);
                         // Refresh events list
-                        const eventsRes = await fetch('/api/events');
+                        const eventsRes = await fetch('/api/events', { headers: getAuthHeaders() });
                         const eventsData = await eventsRes.json();
                         if (eventsData.events && Array.isArray(eventsData.events)) {
                           setEvents(eventsData.events);
@@ -5630,7 +5641,7 @@ export default function AdminDashboard() {
                       
                       const res = await fetch('/api/finance', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify(financeData)
                       });
                       
@@ -5652,7 +5663,7 @@ export default function AdminDashboard() {
                           paymentMethod: '',
                           referenceNumber: ''
                         });
-                        const financeRes = await fetch('/api/finance');
+                        const financeRes = await fetch('/api/finance', { headers: getAuthHeaders() });
                         setFinanceRecords(await financeRes.json());
                       } else {
                         const errorData = await res.json();
@@ -5829,13 +5840,13 @@ export default function AdminDashboard() {
                       return;
                     }
                     try {
-                      const user = JSON.parse(localStorage.getItem('user') || '{}');
+                      const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
                       const selectedMemberForDiscipline = members.find(m => m.id === disciplinaryForm.userId);
-                      
+
                       // Create disciplinary action
                       const res = await fetch('/api/disciplinary', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify({
                           userId: disciplinaryForm.userId,
                           actionType: disciplinaryForm.actionType,
@@ -5850,18 +5861,6 @@ export default function AdminDashboard() {
                       });
                       
                       if (res.ok) {
-                        // Update user status
-                        const newStatus = 
-                          disciplinaryForm.actionType === 'QUERY' ? 'UNDER_QUERY' :
-                          disciplinaryForm.actionType === 'SUSPENSION' ? 'SUSPENDED' :
-                          disciplinaryForm.actionType === 'DISMISSAL' ? 'DISMISSED' : 
-                          'UNDER_PUNISHMENT';
-                        
-                        await fetch(`/api/users/${disciplinaryForm.userId}`, {
-                          method: 'PATCH',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ status: newStatus })
-                        });
                         // Send message to member
                         const messageSubject = `Disciplinary Action: ${disciplinaryForm.actionType}`;
                         const messageContent = `Dear ${selectedMemberForDiscipline?.fullName || 'Member'},\n\n` +
@@ -5882,13 +5881,14 @@ export default function AdminDashboard() {
                         
                         await fetch('/api/messages', {
                           method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
+                          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                           body: JSON.stringify({
-                            receiverId: disciplinaryForm.userId,
-                            subject: messageSubject,
-                            content: messageContent,
                             senderId: user.id,
-                            messageType: 'DISCIPLINARY'
+                            title: messageSubject,
+                            content: messageContent,
+                            recipients: [disciplinaryForm.userId],
+                            type: 'ALERT',
+                            priority: 'HIGH'
                           })
                         });
                         
@@ -5904,7 +5904,7 @@ export default function AdminDashboard() {
                         });
                         
                         // Refresh data
-                        const disciplinaryRes = await fetch('/api/disciplinary');
+                        const disciplinaryRes = await fetch('/api/disciplinary', { headers: getAuthHeaders() });
                         setDisciplinaryActions(await disciplinaryRes.json());
                         await refreshMembers();
                       } else {
@@ -6392,14 +6392,14 @@ export default function AdminDashboard() {
 
                       const res = await fetch('/api/disciplinary', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify(updateData)
                       });
 
                       if (res.ok) {
                         showToast('Disciplinary action updated successfully', 'success');
                         setShowEditDisciplinaryModal(false);
-                        const disciplinaryRes = await fetch('/api/disciplinary');
+                        const disciplinaryRes = await fetch('/api/disciplinary', { headers: getAuthHeaders() });
                         setDisciplinaryActions(await disciplinaryRes.json());
                       } else {
                         showToast('Error updating disciplinary action', 'error');
@@ -6511,14 +6511,14 @@ export default function AdminDashboard() {
 
                       const res = await fetch('/api/attendance-records', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify(updateData)
                       });
 
                       if (res.ok) {
                         showToast('Attendance record updated successfully', 'success');
                         setShowEditAttendanceModal(false);
-                        const attendanceRes = await fetch('/api/attendance-records');
+                        const attendanceRes = await fetch('/api/attendance-records', { headers: getAuthHeaders() });
                         setAttendanceRecords(await attendanceRes.json());
                       } else {
                         showToast('Error updating attendance record', 'error');
@@ -6622,7 +6622,7 @@ export default function AdminDashboard() {
                     try {
                       const res = await fetch('/api/messages', {
                         method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                         body: JSON.stringify({
                           id: selectedMessage.id,
                           title: editMessageForm.title,
@@ -6635,7 +6635,7 @@ export default function AdminDashboard() {
                         showToast('Message updated successfully', 'success');
                         setShowEditMessageModal(false);
                         const user = JSON.parse(localStorage.getItem('adminUser') || '{}');
-                        const messagesRes = await fetch(`/api/messages?userId=${user.id}`);
+                        const messagesRes = await fetch(`/api/messages?userId=${user.id}`, { headers: getAuthHeaders() });
                         const data = await messagesRes.json();
                         setMessages(data.messages || []);
                       } else {

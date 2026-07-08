@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 interface FinancialReport {
   id: string;
@@ -65,7 +65,7 @@ export default function UnitFinancialReport() {
 
   const fetchFinancialReports = async () => {
     try {
-      const response = await fetch('/api/financial-reports');
+      const response = await fetch('/api/financial-reports', { headers: getAuthHeaders() });
       const data = await response.json();
       setFinancialReports(data);
     } catch (error) {
@@ -143,7 +143,6 @@ export default function UnitFinancialReport() {
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
       </div>
 
-      <Navbar />
 
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
         <div className="max-w-7xl mx-auto">

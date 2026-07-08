@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 interface Commander {
   id: string;
@@ -26,7 +26,7 @@ export default function PastCommanders() {
   const fetchCommanders = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch('/api/content?section=past-commanders&activeOnly=true');
+      const response = await fetch('/api/content?section=past-commanders&activeOnly=true', { headers: getAuthHeaders() });
       const data = await response.json();
       
       if (Array.isArray(data)) {
@@ -55,7 +55,6 @@ export default function PastCommanders() {
       </div>
       
       {/* Navigation */}
-      <Navbar />
       
       <div className="py-8 px-4">
         <div className="container mx-auto px-4 max-w-7xl">

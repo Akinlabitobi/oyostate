@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 interface Member {
   id: string;
@@ -42,7 +42,7 @@ export default function FinancialReportForm() {
     setUserInfo(user);
 
     // Fetch all members
-    fetch('/api/users')
+    fetch('/api/users', { headers: getAuthHeaders() })
       .then(res => res.json())
       .then(data => {
         if (data.users) {
@@ -102,7 +102,7 @@ export default function FinancialReportForm() {
     try {
       const response = await fetch('/api/financial-reports', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           ...formData,
           recordedBy: userInfo?.fullName || 'Unknown'
@@ -189,7 +189,6 @@ export default function FinancialReportForm() {
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
       </div>
       
-      <Navbar />
 
       {/* Toast Notification */}
       {toast.show && (

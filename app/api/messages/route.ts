@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuth, requireOfficer } from '@/lib/auth';
 
 export async function POST(request: Request) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     console.log('Received message submission:', body);
@@ -83,6 +87,9 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
@@ -127,6 +134,9 @@ export async function GET(request: Request) {
 
 // PATCH - Update message
 export async function PATCH(request: Request) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { id, title, content, type, priority } = body;
@@ -173,6 +183,9 @@ export async function PATCH(request: Request) {
 
 // DELETE - Delete message
 export async function DELETE(request: Request) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

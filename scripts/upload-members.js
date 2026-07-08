@@ -102,43 +102,48 @@ function parseRank(rankStr) {
   return rankMapping[normalizedRank] || 'PRIVATE';
 }
 
+function parseCSVLine(line) {
+  // Handle CSV with quoted fields
+  const values = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let j = 0; j < line.length; j++) {
+    const char = line[j];
+    if (char === '"') {
+      inQuotes = !inQuotes;
+    } else if (char === ',' && !inQuotes) {
+      values.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  values.push(current.trim());
+  return values;
+}
+
 function parseCSV(filePath) {
   const content = fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
-  const headers = lines[0].split(',').map(h => h.trim());
-  
+  const headers = parseCSVLine(lines[0]);
+
   const members = [];
-  
+
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line.trim()) continue;
-    
-    // Handle CSV with quoted fields
-    const values = [];
-    let current = '';
-    let inQuotes = false;
-    
-    for (let j = 0; j < line.length; j++) {
-      const char = line[j];
-      if (char === '"') {
-        inQuotes = !inQuotes;
-      } else if (char === ',' && !inQuotes) {
-        values.push(current.trim());
-        current = '';
-      } else {
-        current += char;
-      }
-    }
-    values.push(current.trim());
-    
+
+    const values = parseCSVLine(line);
+
     const member = {};
     headers.forEach((header, index) => {
       member[header] = values[index] || '';
     });
-    
+
     members.push(member);
   }
-  
+
   return members;
 }
 
@@ -164,7 +169,7 @@ function cleanPhoneNumber(phone) {
 }
 
 async function uploadMembers() {
-  const csvPath = path.join(__dirname, '..', 'oyo list.csv');
+  const csvPath = path.join(__dirname, '..', 'data', 'oyo list.csv');
   
   console.log('Reading CSV file...');
   const members = parseCSV(csvPath);
@@ -178,7 +183,23 @@ async function uploadMembers() {
   let skipCount = 0;
   const errors = [];
   const processedEmails = new Set();
-  
+
+  // National ID / state form numbers are unique in the DB, but the CSV has
+  // many junk placeholders ("Nil", "Yes", "Oyo", "001"...) repeated across
+  // members. Track which values are already claimed so a collision just
+  // drops the field instead of failing the whole row.
+  const existingNids = await prisma.user.findMany({
+    where: { nationalIdCardNumber: { not: null } },
+    select: { nationalIdCardNumber: true },
+  });
+  const usedNids = new Set(existingNids.map(u => u.nationalIdCardNumber));
+
+  const existingSfns = await prisma.user.findMany({
+    where: { stateFormNumber: { not: null } },
+    select: { stateFormNumber: true },
+  });
+  const usedSfns = new Set(existingSfns.map(u => u.stateFormNumber));
+
   for (let i = 0; i < members.length; i++) {
     const member = members[i];
     
@@ -216,10 +237,16 @@ async function uploadMembers() {
         continue;
       }
       
-      const membershipId = member['NATIONAL IDCARD NUMBER']?.trim() || 
-                          member['STATE FORM NUMBER']?.trim() || 
-                          generateMembershipId(i + 1);
-      
+      let nid = member['NATIONAL IDCARD NUMBER']?.trim() || null;
+      if (nid && usedNids.has(nid)) nid = null;
+      else if (nid) usedNids.add(nid);
+
+      let sfn = member['STATE FORM NUMBER']?.trim() || null;
+      if (sfn && usedSfns.has(sfn)) sfn = null;
+      else if (sfn) usedSfns.add(sfn);
+
+      const membershipId = nid || sfn || generateMembershipId(i + 1);
+
       // Create user
       await prisma.user.create({
         data: {
@@ -232,8 +259,8 @@ async function uploadMembers() {
           phone: cleanPhoneNumber(member['WHATSAPP NUMBER']),
           whatsappNumber: cleanPhoneNumber(member['WHATSAPP NUMBER']),
           membershipId: `${membershipId}-${i}`, // Ensure uniqueness
-          nationalIdCardNumber: member['NATIONAL IDCARD NUMBER']?.trim() || null,
-          stateFormNumber: member['STATE FORM NUMBER']?.trim() || null,
+          nationalIdCardNumber: nid,
+          stateFormNumber: sfn,
           homeAddress: member['HOME ADDRESS']?.trim() || null,
           address: member['HOME ADDRESS']?.trim() || null,
           areaCommand: member['AREA COMMAND']?.trim() || null,

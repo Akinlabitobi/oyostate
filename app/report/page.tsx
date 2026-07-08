@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 export default function Report() {
   const [formData, setFormData] = useState({
@@ -63,6 +63,22 @@ export default function Report() {
     });
 
     try {
+      let attachmentUrls: string[] = [];
+      if (formData.attachments) {
+        const uploadForm = new FormData();
+        uploadForm.append('file', formData.attachments);
+        const uploadResponse = await fetch('/api/upload', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: uploadForm,
+        });
+        const uploadData = await uploadResponse.json();
+        if (!uploadResponse.ok) {
+          throw new Error(uploadData.error || 'Failed to upload attachment');
+        }
+        attachmentUrls = [uploadData.url];
+      }
+
       const reportData: any = {
         userId,
         reportType: formData.reportType,
@@ -70,7 +86,7 @@ export default function Report() {
         description: formData.description,
         location: formData.location,
         date: formData.date,
-        attachments: []
+        attachments: attachmentUrls
       };
 
       // Only include participants if it's not empty
@@ -80,7 +96,7 @@ export default function Report() {
 
       const response = await fetch('/api/reports', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify(reportData)
       });
 
@@ -139,7 +155,6 @@ export default function Report() {
       </div>
       
       {/* Navigation */}
-      <Navbar />
       
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
         <div className="max-w-4xl mx-auto">

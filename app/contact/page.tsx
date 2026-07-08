@@ -1,6 +1,5 @@
 "use client";
 
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
 import Image from "next/image";
@@ -27,7 +26,6 @@ export default function Contact() {
           </div>
         </div>
       </div>
-      <Navbar />
 
       {/* Hero Section */}
       <div className="bg-gradient-to-r from-blue-700 to-blue-600 py-20">

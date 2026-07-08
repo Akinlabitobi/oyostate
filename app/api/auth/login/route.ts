@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { sendOtpEmail } from '@/lib/mailer';
+
+function generateOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
 
 export async function POST(request: Request) {
   try {
@@ -72,36 +77,32 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generate JWT token
-    const token = jwt.sign(
-      {
-        userId: user.id,
-        email: user.email,
-        role: user.role,
-      },
-      process.env.JWT_SECRET || 'fallback-secret',
-      { expiresIn: '7d' }
-    );
+    // Generate and email a one-time verification code instead of logging in directly
+    const otpCode = generateOtp();
+    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    // Log activity
-    await prisma.activity.create({
-      data: {
-        userId: user.id,
-        type: 'LOGIN',
-        description: `User logged in: ${user.fullName}`,
-      },
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { otpCode, otpExpiresAt },
     });
 
-    // Remove password from response
-    const { password: _, ...userWithoutPassword } = user;
+    try {
+      await sendOtpEmail(user.email, otpCode, user.fullName);
+    } catch (emailError) {
+      console.error('Failed to send OTP email:', emailError);
+      return NextResponse.json(
+        { error: 'Could not send verification email. Please try again.' },
+        { status: 500 }
+      );
+    }
 
     const duration = Date.now() - startTime;
-    console.log(`Login successful for ${email} in ${duration}ms`);
+    console.log(`OTP sent for ${email} in ${duration}ms`);
 
     return NextResponse.json({
-      message: 'Login successful',
-      token,
-      user: userWithoutPassword,
+      message: 'Verification code sent to your email',
+      requiresOtp: true,
+      email: user.email,
     });
   } catch (error: any) {
     console.error('Login error:', error);

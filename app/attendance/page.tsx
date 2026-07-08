@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
 
@@ -87,7 +86,6 @@ export default function AttendanceDashboard() {
       </div>
       
       {/* Navigation */}
-      <Navbar />
       
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-12 px-4">
         <div className="max-w-7xl mx-auto">

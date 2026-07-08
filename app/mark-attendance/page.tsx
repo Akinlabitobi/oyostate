@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackButton from "@/components/BackButton";
+import { getAuthHeaders } from "@/lib/authClient";
 
 interface Member {
   id: string;
@@ -41,7 +41,7 @@ export default function MarkAttendance() {
     const fetchMembers = async () => {
       try {
         let url = '/api/users';
-        const response = await fetch(url);
+        const response = await fetch(url, { headers: getAuthHeaders() });
         const data = await response.json();
         
         if (data.users) {
@@ -125,7 +125,7 @@ export default function MarkAttendance() {
 
       const response = await fetch('/api/attendance-records', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ records })
       });
 
@@ -163,7 +163,6 @@ export default function MarkAttendance() {
         <h3 className="text-2xl md:text-3xl">OYO STATE COMMAND</h3>
       </div>
       
-      <Navbar />
 
       {/* Toast Notification */}
       {toast.show && (

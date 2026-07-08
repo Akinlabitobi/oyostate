@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { requireAuth, requireOfficer, requireAdmin } from '@/lib/auth';
 
 // GET - Fetch attendance records
 export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const userId = searchParams.get('userId');
@@ -58,6 +62,9 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new attendance record
 export async function POST(request: NextRequest) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const {
@@ -117,6 +124,9 @@ export async function POST(request: NextRequest) {
 
 // POST - Bulk create attendance records
 export async function PUT(request: NextRequest) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { records } = body;
@@ -158,6 +168,9 @@ export async function PUT(request: NextRequest) {
 
 // PATCH - Update attendance record
 export async function PATCH(request: NextRequest) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { id, ...updateData } = body;
@@ -203,6 +216,9 @@ export async function PATCH(request: NextRequest) {
 
 // DELETE - Delete attendance record
 export async function DELETE(request: NextRequest) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const id = searchParams.get('id');

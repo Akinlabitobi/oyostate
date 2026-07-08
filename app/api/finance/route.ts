@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { FinanceType } from '@prisma/client';
+import { requireAuth, requireOfficer, requireAdmin } from '@/lib/auth';
 
 // GET - Fetch finance records
 export async function GET(request: NextRequest) {
+  const auth = requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const userId = searchParams.get('userId');
@@ -49,6 +53,9 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new finance record
 export async function POST(request: NextRequest) {
+  const auth = requireOfficer(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     console.log('Received finance record body:', body);
@@ -152,6 +159,9 @@ export async function POST(request: NextRequest) {
 
 // PATCH - Update finance record (for approval/rejection)
 export async function PATCH(request: NextRequest) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await request.json();
     const { id, status, approvedBy } = body;
@@ -200,6 +210,9 @@ export async function PATCH(request: NextRequest) {
 
 // DELETE - Delete finance record
 export async function DELETE(request: NextRequest) {
+  const auth = requireAdmin(request);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const id = searchParams.get('id');
